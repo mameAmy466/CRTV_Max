@@ -258,7 +258,6 @@ class _NowPlaying extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF12241B),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF1F5A36), width: 2),
       ),
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _RingsPainter())),
@@ -296,7 +295,7 @@ class _NowPlaying extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+                        border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         loading
@@ -420,7 +419,7 @@ class _AudioTile extends StatelessWidget {
             color: f ? AppColors.cardFocused : AppColors.card,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-                color: f ? AppColors.focus : (active ? const Color(0xFF2E7D4F) : Colors.transparent), width: 4),
+                color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

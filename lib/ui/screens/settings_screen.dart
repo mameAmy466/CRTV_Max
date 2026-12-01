@@ -170,7 +170,7 @@ class _MenuItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A120E) : (selected ? const Color(0xFF1A3A2B) : const Color(0xFF13261C)),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
         ),
@@ -195,7 +195,7 @@ class _OptionRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: f ? const Color(0xFF0A120E) : const Color(0xFF173126),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+              border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
             ),
             child: Row(children: [
               Expanded(child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600))),

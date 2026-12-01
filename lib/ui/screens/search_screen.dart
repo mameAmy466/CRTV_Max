@@ -193,7 +193,7 @@ class _Key extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A120E) : (width > 100 ? const Color(0xFF1A4030) : const Color(0xFF13261C)),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 28), const SizedBox(width: 12)],
@@ -243,7 +243,7 @@ class _RowHit extends StatelessWidget {
         height: 104,
         decoration: BoxDecoration(
           color: AppColors.card,
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Row(children: [
           SizedBox(width: 184, child: NetImage(d.image)),

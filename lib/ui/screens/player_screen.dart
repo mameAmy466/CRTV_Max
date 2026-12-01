@@ -357,7 +357,7 @@ class _Controls extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: f ? Colors.white : const Color(0xFF14382A),
-                border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+                border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
               ),
               child: Icon(Icons.arrow_back_rounded, size: 30, color: f ? Colors.black : AppColors.text),
             ),
@@ -383,7 +383,7 @@ class _Controls extends StatelessWidget {
               height: 114,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: f ? AppColors.focus : Colors.white54, width: f ? 4 : 2),
+                border: Border.all(color: f ? AppColors.focus : Colors.white54, width: 2),
               ),
               child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 76),
             ),
@@ -428,7 +428,7 @@ class _Controls extends StatelessWidget {
                   height: 54,
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2A23),
-                    border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+                    border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
                   ),
                   child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.circle, size: 18, color: AppColors.accent),
@@ -487,7 +487,7 @@ class _SkipButton extends StatelessWidget {
               height: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: f ? AppColors.focus : Colors.white, width: f ? 3 : 2),
+                border: Border.all(color: f ? AppColors.focus : Colors.white, width: 2),
               ),
               child: Icon(icon, size: 34),
             ),

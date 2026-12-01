@@ -310,7 +310,7 @@ class _IconBtn extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? Colors.white : (filled ? const Color(0xFF1F4A37) : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Icon(icon, size: 38, color: f ? Colors.black : AppColors.text),
         ),
@@ -338,7 +338,7 @@ class _ChannelTile extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(

@@ -118,7 +118,6 @@ class _VideoScreenState extends State<VideoScreen> {
                 Container(
                   width: 864,
                   height: 486,
-                  decoration: BoxDecoration(border: Border.all(color: const Color(0x22FFFFFF), width: 2)),
                   child: NetImage(v.thumbnail),
                 ),
               ]),
@@ -181,7 +180,7 @@ class _ActionButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A0F0C) : const Color(0xFF13211A),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : const Color(0x14FFFFFF), width: f ? 4 : 1),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 34),

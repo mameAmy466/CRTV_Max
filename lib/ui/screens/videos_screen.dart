@@ -139,7 +139,7 @@ class _ResumeCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(children: [
             SizedBox(width: 236, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: NetImage(entry.thumbnail))),

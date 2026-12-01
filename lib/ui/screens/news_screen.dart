@@ -121,7 +121,7 @@ class FilterChipTv extends StatelessWidget {
             color: f ? Colors.white : (selected ? const Color(0xFF2E2614) : Colors.transparent),
             borderRadius: BorderRadius.circular(4),
             border: Border.all(
-                color: f ? AppColors.focus : (selected ? const Color(0xFF2E2614) : const Color(0xFF2B3A32)), width: f ? 3 : 2),
+                color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Text(label,
               style: TextStyle(

@@ -140,7 +140,7 @@ class _ChannelItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.cardFocused : AppColors.card,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(children: [
             SizedBox(
@@ -178,7 +178,7 @@ class _SlotItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: airing ? const Color(0xFF1C3A2B) : AppColors.card,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Opacity(
             opacity: past && !f ? .55 : 1,

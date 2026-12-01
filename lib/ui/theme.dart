@@ -24,7 +24,7 @@ class Design {
   static const double height = 1080;
   static const double gutter = 107;
   static const double navHeight = 150;
-  static const double focusBorder = 4;
+  static const double focusBorder = 2;
 }
 
 ThemeData buildTheme() {

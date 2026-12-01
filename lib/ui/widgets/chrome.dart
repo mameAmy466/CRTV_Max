@@ -112,7 +112,7 @@ class _RoundButton extends StatelessWidget {
             color: f ? Colors.white : (selected ? const Color(0xFF2A1416) : AppColors.navItem),
             border: Border.all(
                 color: f ? AppColors.focus : (selected ? AppColors.accent : const Color(0x22FFFFFF)),
-                width: f ? 3 : 1),
+                width: f ? 2 : 1),
           ),
           child: Icon(icon, size: 32, color: f ? Colors.black : (selected ? AppColors.accent : AppColors.text)),
         ),

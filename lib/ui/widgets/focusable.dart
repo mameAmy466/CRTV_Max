@@ -147,7 +147,7 @@ class FocusFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: focused ? const Color(0xFFFFD100) : Colors.transparent,
-          width: 4,
+          width: 2,
         ),
       ),
       child: child,

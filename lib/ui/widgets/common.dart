@@ -336,7 +336,7 @@ class _Btn extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 30),
         decoration: BoxDecoration(
           color: f ? Colors.white : const Color(0x26FFFFFF),
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[
