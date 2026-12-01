@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../api/tve_api.dart';
+import '../../models/models.dart';
+import '../../utils/format.dart';
+import '../actions.dart';
+import '../theme.dart';
+import '../widgets/cards.dart';
+import '../widgets/chrome.dart';
+import '../widgets/common.dart';
+import '../widgets/focusable.dart';
+import 'video_screen.dart';
+
+/// Fiche émission : visuel, description, épisodes (vidéos pour la TV, audios pour la radio).
+class ShowScreen extends StatelessWidget {
+  const ShowScreen({super.key, required this.slug, this.preview});
+  final String slug;
+  final Show? preview;
+
+  @override
+  Widget build(BuildContext context) {
+    return SubPage(
+      child: AsyncView<Show>(
+        load: () => preview != null ? Future.value(preview) : api.show(slug),
+        builder: (context, show) => _ShowBody(show: show),
+      ),
+    );
+  }
+}
+
+class _ShowBody extends StatelessWidget {
+  const _ShowBody({required this.show});
+  final Show show;
+
+  @override
+  Widget build(BuildContext context) {
+    final schedule = show.schedules.isNotEmpty ? show.schedules.first : null;
+    return Stack(children: [
+      Positioned(
+        right: 0,
+        top: 0,
+        width: 1150,
+        height: 650,
+        child: ShaderMask(
+          shaderCallback: (r) => const LinearGradient(
+            colors: [Colors.transparent, Colors.black],
+            stops: [0, .45],
+          ).createShader(r),
+          blendMode: BlendMode.dstIn,
+          child: Opacity(opacity: .55, child: NetImage(show.landscapeImage)),
+        ),
+      ),
+      SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, 90, 0, 140),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Design.gutter),
+            child: SizedBox(
+              width: 900,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  [show.channel?.name, if (show.categories.isNotEmpty) show.categories.first.name]
+                      .whereType<String>()
+                      .join(' · '),
+                  style: AppText.kicker,
+                ),
+                const SizedBox(height: 16),
+                Text(show.title, style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w700, height: 1.1)),
+                if (show.description != null) ...[
+                  const SizedBox(height: 20),
+                  Text(htmlToText(show.description), maxLines: 4, overflow: TextOverflow.ellipsis, style: AppText.sectionSubtitle),
+                ],
+                if (schedule != null && schedule.starts != null) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    '${schedule.days.map(_day).join(', ').toUpperCase()} · ${schedule.starts}${schedule.ends != null ? ' – ${schedule.ends}' : ''}',
+                    style: AppText.kicker,
+                  ),
+                ],
+                const SizedBox(height: 36),
+                if (show.channel != null)
+                  PillButton(
+                    label: show.isRadio ? 'ÉCOUTER LE DIRECT' : 'REGARDER LE DIRECT',
+                    icon: Icons.play_arrow_rounded,
+                    onSelect: () => Go.channelSlug(context, show.channel!.slug,
+                        channelName: show.channel!.name, artwork: show.logo, radio: show.isRadio),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 60),
+          RevealScope(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: Design.gutter),
+                child: SectionHeader('Épisodes'),
+              ),
+              show.isRadio ? _AudioEpisodes(show: show) : _VideoEpisodes(show: show),
+            ]),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  static String _day(String d) =>
+      const {'mon': 'lun', 'tue': 'mar', 'wed': 'mer', 'thu': 'jeu', 'fri': 'ven', 'sat': 'sam', 'sun': 'dim'}[d] ?? d;
+}
+
+class _VideoEpisodes extends StatelessWidget {
+  const _VideoEpisodes({required this.show});
+  final Show show;
+
+  @override
+  Widget build(BuildContext context) => AsyncView<Paged<Video>>(
+        load: () => api.videos(show: show.slug, limit: 40),
+        isEmpty: (p) => p.items.isEmpty,
+        empty: const EmptyPanel('Aucun épisode disponible pour le moment.'),
+        builder: (context, p) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Design.gutter),
+          child: Wrap(spacing: 30, runSpacing: 30, children: [
+            for (var i = 0; i < p.items.length; i++)
+              LandscapeCard(
+                autofocus: i == 0,
+                width: 400,
+                title: p.items[i].title,
+                image: p.items[i].thumbnail,
+                meta: [formatDuration(p.items[i].duration), frenchDate(p.items[i].publishedAt)]
+                    .where((s) => s.isNotEmpty)
+                    .join(' · '),
+                onSelect: () => VideoScreen.open(context, p.items[i]),
+              ),
+          ]),
+        ),
+      );
+}
+
+class _AudioEpisodes extends StatelessWidget {
+  const _AudioEpisodes({required this.show});
+  final Show show;
+
+  @override
+  Widget build(BuildContext context) => AsyncView<Paged<Audio>>(
+        load: () => api.audios(show: show.slug, limit: 40),
+        isEmpty: (p) => p.items.isEmpty,
+        empty: const EmptyPanel('Aucun épisode disponible pour le moment.'),
+        builder: (context, p) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Design.gutter),
+          child: Wrap(spacing: 30, runSpacing: 30, children: [
+            for (final a in p.items)
+              SquareCard(
+                title: a.title,
+                image: a.thumbnail,
+                meta: frenchDate(a.publishedAt),
+                size: 260,
+                onSelect: () => Go.audio(context, a),
+              ),
+          ]),
+        ),
+      );
+}
+
+/// Lecture d'une actualité (contenu HTML converti en texte).
+class NewsScreen extends StatelessWidget {
+  const NewsScreen({super.key, required this.news});
+  final News news;
+
+  @override
+  Widget build(BuildContext context) {
+    return SubPage(
+      okLabel: 'Défiler',
+      child: AsyncView<News>(
+        load: () => api.newsItem(news.slug),
+        builder: (context, n) => _NewsBody(news: n),
+      ),
+    );
+  }
+}
+
+class _NewsBody extends StatefulWidget {
+  const _NewsBody({required this.news});
+  final News news;
+
+  @override
+  State<_NewsBody> createState() => _NewsBodyState();
+}
+
+class _NewsBodyState extends State<_NewsBody> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _by(double dy) => _scroll.animateTo(
+        (_scroll.offset + dy).clamp(0, _scroll.position.maxScrollExtent),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.news;
+    // Le texte est lu au D-pad : ↑/↓ font défiler l'article.
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, e) {
+        if (e is KeyUpEvent) return KeyEventResult.ignored;
+        final k = e.logicalKey.keyLabel;
+        if (k == 'Arrow Down' || k == 'Select' || k == 'Enter') {
+          _by(300);
+          return KeyEventResult.handled;
+        }
+        if (k == 'Arrow Up') {
+          _by(-300);
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(Design.gutter, 90, Design.gutter, 160),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            flex: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                [if (n.categories.isNotEmpty) n.categories.first.name.toUpperCase(), frenchDate(n.publishedAt)]
+                    .where((s) => s.isNotEmpty)
+                    .join(' · '),
+                style: AppText.kicker,
+              ),
+              const SizedBox(height: 18),
+              Text(n.title, style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w700, height: 1.15)),
+              const SizedBox(height: 30),
+              Text(
+                htmlToText(n.content ?? n.excerpt),
+                style: const TextStyle(fontSize: 28, height: 1.6, color: AppColors.textDim),
+              ),
+            ]),
+          ),
+          if (n.image != null) ...[
+            const SizedBox(width: 60),
+            Expanded(flex: 2, child: AspectRatio(aspectRatio: 4 / 3, child: NetImage(n.image))),
+          ],
+        ]),
+      ),
+    );
+  }
+}

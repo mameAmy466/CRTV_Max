@@ -1,0 +1,356 @@
+import 'package:flutter/material.dart';
+
+import '../../api/tve_api.dart';
+import '../theme.dart';
+import 'focusable.dart';
+
+/// Met l'application à l'échelle d'un canevas 1920×1080 quelle que soit la résolution
+/// (Android TV rend souvent en 960×540 dp).
+class ScaledCanvas extends StatelessWidget {
+  const ScaledCanvas({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return ColoredBox(
+      color: Colors.black,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: Design.width,
+          height: Design.height,
+          child: MediaQuery(
+            data: mq.copyWith(
+              size: const Size(Design.width, Design.height),
+              padding: EdgeInsets.zero,
+              viewPadding: EdgeInsets.zero,
+              textScaler: TextScaler.noScaling,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fond dégradé vert sombre commun à tous les écrans.
+class AppBackground extends StatelessWidget {
+  const AppBackground({super.key, this.child});
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF070B09), AppColors.bgTop, Color(0xFF15241D)],
+          stops: [0, .55, 1],
+        ),
+      ),
+      child: child ?? const SizedBox.expand(),
+    );
+  }
+}
+
+/// Image réseau avec placeholder et repli silencieux.
+class NetImage extends StatelessWidget {
+  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.placeholder});
+  final String? url;
+  final BoxFit fit;
+  final Alignment alignment;
+  final Widget? placeholder;
+
+  @override
+  Widget build(BuildContext context) {
+    final ph = placeholder ??
+        const ColoredBox(
+          color: Color(0xFF1B2A22),
+          child: Center(child: Icon(Icons.tv_rounded, color: Color(0x33FFFFFF), size: 48)),
+        );
+    if (url == null || url!.isEmpty) return ph;
+    return Image.network(
+      url!,
+      fit: fit,
+      alignment: alignment,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => ph,
+      frameBuilder: (_, child, frame, sync) => sync || frame != null
+          ? child
+          : Stack(fit: StackFit.passthrough, children: [ph, Opacity(opacity: 0, child: child)]),
+    );
+  }
+}
+
+/// Barre de progression fine (programme en cours).
+class ThinProgress extends StatelessWidget {
+  const ThinProgress(this.value, {super.key, this.height = 4});
+  final double value;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Stack(children: [
+          const Positioned.fill(child: ColoredBox(color: AppColors.progressTrack)),
+          FractionallySizedBox(
+            widthFactor: value.clamp(0.0, 1.0),
+            child: const ColoredBox(color: Colors.white),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Badge « • EN DIRECT ».
+class LiveBadge extends StatelessWidget {
+  const LiveBadge({super.key, this.large = true});
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: large ? 32 : 12, vertical: large ? 10 : 4),
+      decoration: BoxDecoration(border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
+      child: Text(
+        '•EN DIRECT',
+        style: TextStyle(
+          color: AppColors.accent,
+          fontWeight: FontWeight.w700,
+          fontSize: large ? 24 : 16,
+        ),
+      ),
+    );
+  }
+}
+
+/// Titre de section + sous-titre optionnel.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.subtitle});
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: AppText.sectionTitle),
+        if (subtitle != null) ...[
+          const SizedBox(height: 10),
+          Text(subtitle!, style: AppText.sectionSubtitle),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Rangée horizontale défilante d'éléments focusables.
+class HRow extends StatelessWidget {
+  const HRow({super.key, required this.children, required this.height, this.spacing = 30, this.padding});
+  final List<Widget> children;
+  final double height;
+  final double spacing;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: padding ?? const EdgeInsets.symmetric(horizontal: Design.gutter),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) SizedBox(width: spacing),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// FutureBuilder avec états chargement / erreur / vide homogènes.
+class AsyncView<T> extends StatefulWidget {
+  const AsyncView({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.loading,
+    this.isEmpty,
+    this.empty,
+    this.compact = false,
+  });
+
+  final Future<T> Function() load;
+  final Widget Function(BuildContext, T) builder;
+  final Widget? loading;
+  final bool Function(T)? isEmpty;
+  final Widget? empty;
+
+  /// En mode compact (rangée de l'accueil), les erreurs et les vides sont masqués.
+  final bool compact;
+
+  @override
+  State<AsyncView<T>> createState() => _AsyncViewState<T>();
+}
+
+class _AsyncViewState<T> extends State<AsyncView<T>> {
+  late Future<T> _future = widget.load();
+
+  void _retry() => setState(() => _future = widget.load());
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<T>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return widget.loading ??
+              (widget.compact
+                  ? const SizedBox(height: 4)
+                  : const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(60),
+                        child: CircularProgressIndicator(color: AppColors.focus),
+                      ),
+                    ));
+        }
+        if (snap.hasError) {
+          if (widget.compact) return const SizedBox.shrink();
+          final e = snap.error;
+          return ErrorPanel(
+            message: e is TveException ? e.userMessage : 'Impossible de charger le contenu.\nVérifiez votre connexion.',
+            onRetry: _retry,
+          );
+        }
+        final data = snap.data as T;
+        if (widget.isEmpty?.call(data) ?? false) {
+          return widget.compact
+              ? const SizedBox.shrink()
+              : (widget.empty ?? const EmptyPanel('Aucun contenu pour le moment.'));
+        }
+        return widget.builder(context, data);
+      },
+    );
+  }
+}
+
+class ErrorPanel extends StatelessWidget {
+  const ErrorPanel({super.key, required this.message, this.onRetry});
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(60),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.wifi_off_rounded, size: 72, color: AppColors.textMuted),
+          const SizedBox(height: 20),
+          Text(message, textAlign: TextAlign.center, style: AppText.sectionSubtitle),
+          if (onRetry != null) ...[
+            const SizedBox(height: 30),
+            PillButton(label: 'RÉESSAYER', icon: Icons.refresh_rounded, onSelect: onRetry, autofocus: true),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+class EmptyPanel extends StatelessWidget {
+  const EmptyPanel(this.message, {super.key, this.icon = Icons.inbox_outlined});
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(80),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 72, color: AppColors.textMuted),
+          const SizedBox(height: 20),
+          Text(message, textAlign: TextAlign.center, style: AppText.sectionSubtitle),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Bouton rectangulaire des maquettes (« REGARDER EN DIRECT »).
+class PillButton extends StatelessWidget {
+  const PillButton({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onSelect,
+    this.autofocus = false,
+    this.focusNode,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onSelect;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Btn(label: label, icon: icon, onSelect: onSelect, autofocus: autofocus, focusNode: focusNode);
+  }
+}
+
+class _Btn extends StatelessWidget {
+  const _Btn({required this.label, this.icon, this.onSelect, this.autofocus = false, this.focusNode});
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onSelect;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    return TvFocusable(
+      autofocus: autofocus,
+      focusNode: focusNode,
+      onSelect: onSelect,
+      builder: (context, f) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 70,
+        padding: const EdgeInsets.symmetric(horizontal: 30),
+        decoration: BoxDecoration(
+          color: f ? Colors.white : const Color(0x26FFFFFF),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[
+            Icon(icon, size: 40, color: f ? Colors.black : AppColors.text),
+            const SizedBox(width: 18),
+          ],
+          Text(label,
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w700,
+                color: f ? Colors.black : AppColors.text,
+              )),
+        ]),
+      ),
+    );
+  }
+}

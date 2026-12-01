@@ -1,0 +1,393 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../api/tve_api.dart';
+import '../../models/models.dart';
+import '../../services/app_data.dart';
+import '../../services/settings.dart';
+import '../../utils/format.dart';
+import '../actions.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/focusable.dart';
+import 'shell.dart';
+
+/// « Les directs » : aperçu en direct de la chaîne sélectionnée + liste des chaînes.
+class LiveScreen extends StatefulWidget {
+  const LiveScreen({super.key});
+
+  @override
+  State<LiveScreen> createState() => _LiveScreenState();
+}
+
+class _LiveScreenState extends State<LiveScreen> {
+  late Future<List<Channel>> _future = _load();
+  Channel? _selected;
+  Timer? _switch;
+
+  Future<List<Channel>> _load() async {
+    final list = await api.channels(includeNow: true);
+    AppData.channels = list;
+    return list;
+  }
+
+  void _focusChannel(Channel c) {
+    _switch?.cancel();
+    // Petit délai pour ne pas relancer un flux à chaque déplacement du D-pad.
+    _switch = Timer(const Duration(milliseconds: 700), () {
+      if (mounted && _selected?.slug != c.slug) setState(() => _selected = c);
+    });
+  }
+
+  @override
+  void dispose() {
+    _switch?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TabBody(
+      child: FutureBuilder<List<Channel>>(
+        future: _future,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return ErrorPanel(
+              message: 'Impossible de charger les chaînes.',
+              onRetry: () => setState(() => _future = _load()),
+            );
+          }
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
+          final channels = snap.data!;
+          if (channels.isEmpty) return const EmptyPanel('Aucune chaîne disponible.');
+          final sel = _selected ?? channels.firstWhere((c) => !c.isRadio, orElse: () => channels.first);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 22, bottom: 120),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              RevealScope(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 96),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 768, child: _LivePreview(key: ValueKey(sel.slug), channel: sel)),
+                    const SizedBox(width: 56),
+                    Expanded(child: _NowInfo(channel: sel)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 40),
+              RevealScope(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 96),
+                    child: Row(children: [
+                      const Text.rich(TextSpan(children: [
+                        TextSpan(text: 'NOS CHAINES ', style: TextStyle(fontWeight: FontWeight.w400)),
+                        TextSpan(text: 'EN DIRECT', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                      ]), style: TextStyle(fontSize: 31)),
+                      const SizedBox(width: 100),
+                      Icon(Icons.keyboard_double_arrow_right_rounded, size: 34, color: AppColors.text.withValues(alpha: .8)),
+                    ]),
+                  ),
+                  const SizedBox(height: 30),
+                  HRow(
+                    height: 310,
+                    spacing: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 96),
+                    children: [
+                      for (var i = 0; i < channels.length; i++)
+                        _ChannelTile(
+                          channel: channels[i],
+                          autofocus: i == 0,
+                          onFocus: () => _focusChannel(channels[i]),
+                          onSelect: () => Go.channel(context, channels[i], backLabel: 'Retour aux directs'),
+                        ),
+                    ],
+                  ),
+                ]),
+              ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NowInfo extends StatelessWidget {
+  const _NowInfo({required this.channel});
+  final Channel channel;
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = channel.now?.current;
+    final slot = cur ?? channel.now?.next;
+    return FutureBuilder<Show?>(
+      future: slot == null ? Future.value(null) : api.show(slot.showSlug).then<Show?>((s) => s).catchError((_) => null),
+      builder: (context, snap) {
+        final show = snap.data;
+        final cat = show != null && show.categories.isNotEmpty ? show.categories.first.name : null;
+        final desc = htmlToText(show?.description);
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            [channel.name, cat].whereType<String>().join('  /  ').toUpperCase(),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 26),
+          Text(slot?.showTitle ?? channel.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w700, height: 1.1)),
+          const SizedBox(height: 22),
+          if (slot != null)
+            Text(
+              '${slot.startLabel} – ${slot.endLabel}    •    ${cur != null ? 'EN COURS' : 'PROCHAINEMENT'}',
+              style: const TextStyle(fontSize: 22, color: AppColors.textMuted),
+            ),
+          const SizedBox(height: 40),
+          Text(
+            desc.isNotEmpty
+                ? desc
+                : (channel.description != null
+                    ? htmlToText(channel.description)
+                    : 'Suivez ${channel.name} en direct, partout au Cameroun.'),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 26, color: AppColors.textDim, height: 1.25),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+/// Lecteur intégré (aperçu du direct) avec barre de commandes.
+class _LivePreview extends StatefulWidget {
+  const _LivePreview({super.key, required this.channel});
+  final Channel channel;
+
+  @override
+  State<_LivePreview> createState() => _LivePreviewState();
+}
+
+class _LivePreviewState extends State<_LivePreview> {
+  VideoPlayerController? _c;
+  bool _failed = false;
+  bool _muted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppSettings.instance.autoplay.value) _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final pb = await api.live(widget.channel.slug);
+      if (!pb.isNativelyPlayable || !mounted) return;
+      final c = VideoPlayerController.networkUrl(
+        Uri.parse(pb.url),
+        formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
+      );
+      _c = c;
+      c.addListener(() {
+        if (mounted) setState(() {});
+      });
+      await c.initialize();
+      await c.setVolume(_muted ? 0 : 1);
+      await c.play();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    final c = _c;
+    if (c == null) {
+      _start();
+      return;
+    }
+    c.value.isPlaying ? c.pause() : c.play();
+  }
+
+  void _mute() {
+    setState(() => _muted = !_muted);
+    _c?.setVolume(_muted ? 0 : 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = widget.channel;
+    final c = _c;
+    final ready = c != null && c.value.isInitialized;
+    final slot = ch.now?.current ?? ch.now?.next;
+    return Column(children: [
+      SizedBox(
+        height: 330,
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Colors.black),
+          if (ready && !ch.isRadio)
+            FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(
+                width: c.value.size.width,
+                height: c.value.size.height,
+                child: VideoPlayer(c),
+              ),
+            )
+          else
+            Opacity(
+              opacity: .6,
+              child: NetImage(ch.isRadio ? (slot?.showPoster ?? ch.logo) : slot?.showPoster ?? ch.logo,
+                  fit: ch.isRadio ? BoxFit.contain : BoxFit.cover),
+            ),
+          if (c != null && !ready && !_failed)
+            const Center(child: CircularProgressIndicator(color: AppColors.focus)),
+          if (_failed)
+            const Center(
+              child: Text('Aperçu indisponible', style: TextStyle(fontSize: 24, color: AppColors.textDim)),
+            ),
+          Positioned(
+            left: 24,
+            top: 24,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(3)),
+              child: const Text('• DIRECT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ),
+      Container(
+        height: 92,
+        color: const Color(0xFF13201A),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Row(children: [
+          _IconBtn(icon: ready && c.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, onSelect: _toggle),
+          const SizedBox(width: 10),
+          _IconBtn(icon: _muted ? Icons.volume_off_outlined : Icons.volume_up_outlined, onSelect: _mute),
+          const SizedBox(width: 24),
+          Text('${ch.name}  •  ${ch.isRadio ? (ch.frequency ?? 'RADIO') : 'HD'}',
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          _IconBtn(
+            icon: Icons.fullscreen_rounded,
+            filled: true,
+            onSelect: () {
+              _c?.pause();
+              Go.channel(context, ch, backLabel: 'Retour aux directs').then((_) {
+                if (mounted && AppSettings.instance.autoplay.value) _c?.play();
+              });
+            },
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  const _IconBtn({required this.icon, required this.onSelect, this.filled = false});
+  final IconData icon;
+  final VoidCallback onSelect;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => TvFocusable(
+        onSelect: onSelect,
+        builder: (_, f) => AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: f ? Colors.white : (filled ? const Color(0xFF1F4A37) : Colors.transparent),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 3),
+          ),
+          child: Icon(icon, size: 38, color: f ? Colors.black : AppColors.text),
+        ),
+      );
+}
+
+class _ChannelTile extends StatelessWidget {
+  const _ChannelTile({required this.channel, required this.onSelect, required this.onFocus, this.autofocus = false});
+  final Channel channel;
+  final VoidCallback onSelect;
+  final VoidCallback onFocus;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final cur = channel.now?.current;
+    final slot = cur ?? channel.now?.next;
+    return TvFocusable(
+      autofocus: autofocus,
+      onFocus: onFocus,
+      onSelect: onSelect,
+      builder: (_, f) => Container(
+        width: 336,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 4),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            height: 186,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Stack(fit: StackFit.expand, children: [
+                NetImage(slot?.showPoster ?? channel.logo),
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: SizedBox(
+                    width: 84,
+                    height: 34,
+                    child: NetImage(channel.logo, fit: BoxFit.contain, alignment: Alignment.bottomRight,
+                        placeholder: const SizedBox.shrink()),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(slot?.showTitle ?? channel.name,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 25)),
+          const SizedBox(height: 26),
+          _Bar(progress: cur != null ? cur.progressAt(now) : 0, active: f),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.progress, required this.active});
+  final double progress;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: SizedBox(
+          height: 7,
+          child: Stack(children: [
+            const Positioned.fill(child: ColoredBox(color: Color(0xFF2A3A32))),
+            FractionallySizedBox(
+              widthFactor: progress,
+              child: ColoredBox(color: active ? AppColors.accent : const Color(0xFF8D9690)),
+            ),
+          ]),
+        ),
+      );
+}
