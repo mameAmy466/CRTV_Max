@@ -214,7 +214,7 @@ class _Hero extends StatelessWidget {
                 slot?.showTitle ?? channel.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 70, fontWeight: FontWeight.w700, height: 1.1),
+                style: const TextStyle(fontSize: 70, fontWeight: FontWeight.w400, height: 1.1),
               ),
               const SizedBox(height: 22),
               Text(description,
@@ -264,7 +264,7 @@ class _NextBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
         decoration: BoxDecoration(border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
         child: Text(slot == null ? 'EN DIRECT' : 'PROCHAINEMENT',
-            style: const TextStyle(color: AppColors.focus, fontWeight: FontWeight.w700, fontSize: 24)),
+            style: const TextStyle(color: AppColors.focus, fontWeight: FontWeight.w400, fontSize: 24)),
       );
 }
 
@@ -326,7 +326,7 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
       color: const Color(0xFF13211A),
       padding: const EdgeInsets.symmetric(horizontal: 36),
       child: Row(children: [
-        Text('•  $cat', style: const TextStyle(fontSize: 22, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+        Text('•  $cat', style: const TextStyle(fontSize: 22, color: AppColors.textMuted, fontWeight: FontWeight.w400)),
         const SizedBox(width: 36),
         Expanded(
           child: ClipRect(
@@ -338,7 +338,7 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
                   alignment: Alignment.centerLeft,
                   child: Transform.translate(offset: Offset(box.maxWidth - _c.value * (box.maxWidth + text.length * 13), 0), child: child),
                 ),
-                child: Text(text, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600)),
+                child: Text(text, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400)),
               ),
             ),
           ),
@@ -398,7 +398,7 @@ class _AdBannerState extends State<AdBanner> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(color: const Color(0xE0143A24), borderRadius: BorderRadius.circular(6)),
-            child: const Text('PUBLICITÉ', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+            child: const Text('PUBLICITÉ', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
           ),
         ),
       ]),

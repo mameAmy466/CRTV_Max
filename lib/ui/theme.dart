@@ -44,7 +44,7 @@ ThemeData buildTheme() {
 }
 
 class AppText {
-  static const sectionTitle = TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.text);
+  static const sectionTitle = TextStyle(fontSize: 34, fontWeight: FontWeight.w400, color: AppColors.text);
   static const sectionSubtitle = TextStyle(fontSize: 26, color: AppColors.textDim);
   static const cardTitle = TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: AppColors.text, height: 1.25);
   static const cardMeta = TextStyle(fontSize: 18, color: AppColors.textMuted, letterSpacing: .3);

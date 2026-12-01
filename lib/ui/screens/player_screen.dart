@@ -362,7 +362,7 @@ class _Controls extends StatelessWidget {
               child: Icon(Icons.arrow_back_rounded, size: 30, color: f ? Colors.black : AppColors.text),
             ),
             const SizedBox(width: 24),
-            Text(request.backLabel, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+            Text(request.backLabel, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
           ]),
         ),
       ),
@@ -400,12 +400,12 @@ class _Controls extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (request.kicker != null)
             Text(request.kicker!.toUpperCase(),
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.accent)),
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400, color: AppColors.accent)),
           const SizedBox(height: 22),
           Text(request.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 66, fontWeight: FontWeight.w700, height: 1.1)),
+              style: const TextStyle(fontSize: 66, fontWeight: FontWeight.w400, height: 1.1)),
           if (request.subtitle != null && request.subtitle!.isNotEmpty) ...[
             const SizedBox(height: 26),
             Text(request.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textDim)),

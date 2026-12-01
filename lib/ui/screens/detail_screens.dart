@@ -66,7 +66,7 @@ class _ShowBody extends StatelessWidget {
                   style: AppText.kicker,
                 ),
                 const SizedBox(height: 16),
-                Text(show.title, style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w700, height: 1.1)),
+                Text(show.title, style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w400, height: 1.1)),
                 if (show.description != null) ...[
                   const SizedBox(height: 20),
                   Text(htmlToText(show.description), maxLines: 4, overflow: TextOverflow.ellipsis, style: AppText.sectionSubtitle),
@@ -234,7 +234,7 @@ class _NewsBodyState extends State<_NewsBody> {
                 style: AppText.kicker,
               ),
               const SizedBox(height: 18),
-              Text(n.title, style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w700, height: 1.15)),
+              Text(n.title, style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w400, height: 1.15)),
               const SizedBox(height: 30),
               Text(
                 htmlToText(n.content ?? n.excerpt),

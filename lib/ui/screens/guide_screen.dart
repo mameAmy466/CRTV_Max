@@ -69,7 +69,7 @@ class _GuideScreenState extends State<GuideScreen> {
               const SizedBox(width: 40),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Guide TV', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w700)),
+                  const Text('Guide TV', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 20),
                   HRow(
                     height: 64,
@@ -150,7 +150,7 @@ class _ChannelItem extends StatelessWidget {
             const SizedBox(width: 18),
             Expanded(
               child: Text(channel.name,
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
             ),
           ]),
         ),
@@ -193,7 +193,7 @@ class _SlotItem extends StatelessWidget {
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(slot.showTitle,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
                   if (airing) ...[
                     const SizedBox(height: 12),
                     SizedBox(width: 400, child: ThinProgress(slot.progressAt(now))),

@@ -84,7 +84,7 @@ class _LiveScreenState extends State<LiveScreen> {
                     child: Row(children: [
                       const Text.rich(TextSpan(children: [
                         TextSpan(text: 'NOS CHAINES ', style: TextStyle(fontWeight: FontWeight.w400)),
-                        TextSpan(text: 'EN DIRECT', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                        TextSpan(text: 'EN DIRECT', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w400)),
                       ]), style: TextStyle(fontSize: 31)),
                       const SizedBox(width: 100),
                       Icon(Icons.keyboard_double_arrow_right_rounded, size: 34, color: AppColors.text.withValues(alpha: .8)),
@@ -132,13 +132,13 @@ class _NowInfo extends StatelessWidget {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             [channel.name, cat].whereType<String>().join('  /  ').toUpperCase(),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400, color: AppColors.textMuted),
           ),
           const SizedBox(height: 26),
           Text(slot?.showTitle ?? channel.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w700, height: 1.1)),
+              style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w400, height: 1.1)),
           const SizedBox(height: 22),
           if (slot != null)
             Text(
@@ -261,7 +261,7 @@ class _LivePreviewState extends State<_LivePreview> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(3)),
-              child: const Text('• DIRECT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+              child: const Text('• DIRECT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
             ),
           ),
         ]),
@@ -276,7 +276,7 @@ class _LivePreviewState extends State<_LivePreview> {
           _IconBtn(icon: _muted ? Icons.volume_off_outlined : Icons.volume_up_outlined, onSelect: _mute),
           const SizedBox(width: 24),
           Text('${ch.name}  •  ${ch.isRadio ? (ch.frequency ?? 'RADIO') : 'HD'}',
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w400)),
           const Spacer(),
           _IconBtn(
             icon: Icons.fullscreen_rounded,

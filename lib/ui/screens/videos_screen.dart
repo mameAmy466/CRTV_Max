@@ -46,7 +46,7 @@ class _VideosScreenState extends State<VideosScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 96),
-                    child: Text('Vidéos & replays', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w700)),
+                    child: Text('Vidéos & replays', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
                   ),
                   const SizedBox(height: 30),
                   HRow(
@@ -148,7 +148,7 @@ class _ResumeCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(height: 8),
                 Text(entry.showTitle ?? entry.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w600)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
                 const Spacer(),
                 Text('${entry.remainingMinutes} min restantes', style: const TextStyle(fontSize: 26, color: AppColors.textDim)),
                 const SizedBox(height: 16),

@@ -37,7 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.fromLTRB(96, 20, 96, 110),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Votre expérience ${AppData.group?.appName ?? 'CRTV'}',
-              style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w700)),
+              style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
           const SizedBox(height: 14),
           const Text('Personnalisez la lecture sur votre téléviseur.',
               style: TextStyle(fontSize: 28, color: AppColors.textDim)),
@@ -62,7 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   const Spacer(),
                   Text('${AppData.group?.appName ?? 'CRTV'} · TV',
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 14),
                   const Text('Vos contenus, à votre rythme.', style: TextStyle(fontSize: 25, color: AppColors.textDim)),
                   const SizedBox(height: 30),
@@ -76,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Padding(
                       padding: const EdgeInsets.only(left: 16),
-                      child: Text(_title(_section), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700)),
+                      child: Text(_title(_section), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w400)),
                     ),
                     const SizedBox(height: 34),
                     Expanded(child: SingleChildScrollView(clipBehavior: Clip.none, child: _panel())),
@@ -172,7 +172,7 @@ class _MenuItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
-          child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+          child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
         ),
       );
 }
@@ -198,7 +198,7 @@ class _OptionRow extends StatelessWidget {
               border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
             ),
             child: Row(children: [
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400))),
               SizedBox(
                 width: 320,
                 child: Row(children: [
@@ -207,7 +207,7 @@ class _OptionRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 27,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                           color: onSelect != null ? AppColors.text : AppColors.textDim,
                         )),
                   ),

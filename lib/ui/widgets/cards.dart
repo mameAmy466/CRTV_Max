@@ -72,7 +72,7 @@ class LiveChannelCard extends StatelessWidget {
                   airing || slot == null ? title : 'À ${slot.startLabel} · $title',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w600),
+                  style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(height: 14),
                 ThinProgress(airing ? slot.progressAt(now) : 0),

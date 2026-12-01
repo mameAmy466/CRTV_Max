@@ -64,7 +64,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(96, 20, 96, 100),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Que souhaitez-vous regarder ?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w700)),
+          const Text('Que souhaitez-vous regarder ?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
           const SizedBox(height: 36),
           Container(
             height: 80,
@@ -90,7 +90,7 @@ class _SearchScreenState extends State<SearchScreen> {
               SizedBox(
                 width: 590,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Saisir votre recherche', style: TextStyle(fontSize: 31, fontWeight: FontWeight.w600)),
+                  const Text('Saisir votre recherche', style: TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 28),
                   Wrap(spacing: 12, runSpacing: 12, children: [
                     for (var i = 0; i < _keys.length; i++)
@@ -142,7 +142,7 @@ class _SearchScreenState extends State<SearchScreen> {
           clipBehavior: Clip.none,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Résultats · ${hits.length} résultat${hits.length > 1 ? 's' : ''}',
-                style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w600)),
+                style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
             const SizedBox(height: 28),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (var i = 0; i < big.length; i++) ...[
@@ -197,7 +197,7 @@ class _Key extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 28), const SizedBox(width: 12)],
-            Text(label, style: TextStyle(fontSize: width > 100 ? 29 : 32, fontWeight: FontWeight.w600)),
+            Text(label, style: TextStyle(fontSize: width > 100 ? 29 : 32, fontWeight: FontWeight.w400)),
           ]),
         ),
       );
@@ -218,7 +218,7 @@ class _BigHit extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AspectRatio(aspectRatio: 16 / 9, child: NetImage(d.image)),
           const SizedBox(height: 18),
-          Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+          Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
           const SizedBox(height: 10),
           Text(d.meta, style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
           const SizedBox(height: 6),
@@ -250,7 +250,7 @@ class _RowHit extends StatelessWidget {
           const SizedBox(width: 24),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+              Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
               const SizedBox(height: 8),
               Text(d.meta, style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
             ]),

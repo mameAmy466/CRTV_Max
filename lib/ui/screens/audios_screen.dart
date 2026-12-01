@@ -162,7 +162,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Design.gutter),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Replay Radio', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w700)),
+                    const Text('Replay Radio', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
                     const SizedBox(height: 6),
                     const Text('Vos stations CRTV, partout au Cameroun.',
                         style: TextStyle(fontSize: 22, color: AppColors.textDim)),
@@ -275,12 +275,12 @@ class _NowPlaying extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(track.channelName.toUpperCase(),
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.focus)),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400, color: AppColors.focus)),
                 const SizedBox(height: 8),
                 Text(track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w400)),
                 const SizedBox(height: 6),
                 if (track.subtitle != null)
                   Text(track.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textMuted)),
@@ -431,14 +431,14 @@ class _AudioTile extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     placeholder: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(channelName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                      child: Text(channelName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
                     )),
               ),
               const Spacer(),
               if (live)
                 const Padding(
                   padding: EdgeInsets.only(top: 18, right: 14),
-                  child: Text('● DIRECT', style: TextStyle(color: AppColors.accent, fontSize: 18, fontWeight: FontWeight.w700)),
+                  child: Text('● DIRECT', style: TextStyle(color: AppColors.accent, fontSize: 18, fontWeight: FontWeight.w400)),
                 ),
               Container(
                 width: 66,
@@ -451,7 +451,7 @@ class _AudioTile extends StatelessWidget {
             Text(title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.45)),
+                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w400, height: 1.45)),
           ]),
         ),
       );

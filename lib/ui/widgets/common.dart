@@ -124,7 +124,7 @@ class LiveBadge extends StatelessWidget {
         '•EN DIRECT',
         style: TextStyle(
           color: AppColors.accent,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w400,
           fontSize: large ? 24 : 16,
         ),
       ),
@@ -346,7 +346,7 @@ class _Btn extends StatelessWidget {
           Text(label,
               style: TextStyle(
                 fontSize: 23,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w400,
                 color: f ? Colors.black : AppColors.text,
               )),
         ]),

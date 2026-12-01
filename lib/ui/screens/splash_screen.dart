@@ -140,7 +140,7 @@ class _Social extends StatelessWidget {
         style: TextStyle(
           fontSize: 19,
           color: AppColors.text,
-          fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+          fontWeight: bold ? FontWeight.w400 : FontWeight.w400,
           fontFamily: serif ? 'serif' : null,
         ),
       );

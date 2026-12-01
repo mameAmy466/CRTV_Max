@@ -126,7 +126,7 @@ class FilterChipTv extends StatelessWidget {
           child: Text(label,
               style: TextStyle(
                 fontSize: 27,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 color: f ? Colors.black : (selected ? AppColors.text : AppColors.textMuted),
               )),
         ),
@@ -188,7 +188,7 @@ class _Preview extends StatelessWidget {
       const SizedBox(height: 14),
       Text(_kicker(news), style: AppText.kicker),
       const SizedBox(height: 20),
-      Text(news.title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+      Text(news.title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
       const SizedBox(height: 4),
       SizedBox(
         width: 1720,

@@ -87,7 +87,7 @@ class _TextLogo extends StatelessWidget {
   const _TextLogo();
   @override
   Widget build(BuildContext context) => const Center(
-        child: Text('CRTV', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: AppColors.focus)),
+        child: Text('CRTV', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w400, color: AppColors.focus)),
       );
 }
 
@@ -147,7 +147,7 @@ class _NavItem extends StatelessWidget {
             Text(tab.label,
                 style: TextStyle(
                   fontSize: 24,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   color: f ? Colors.black : AppColors.text,
                 )),
           ]),

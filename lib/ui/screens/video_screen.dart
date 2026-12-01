@@ -76,13 +76,13 @@ class _VideoScreenState extends State<VideoScreen> {
                     const SizedBox(height: 12),
                     Text(
                       [v.channel?.name, category].whereType<String>().join('  /  ').toUpperCase(),
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400),
                     ),
                     const SizedBox(height: 26),
                     Text(v.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w700, height: 1.1)),
+                        style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w400, height: 1.1)),
                     const SizedBox(height: 22),
                     Text(meta.join('   •   '), style: const TextStyle(fontSize: 26, color: AppColors.textMuted)),
                     if (description.isNotEmpty && description != v.title) ...[
@@ -185,7 +185,7 @@ class _ActionButton extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 34),
             const SizedBox(width: 14),
-            Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+            Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
           ]),
         ),
       );
