@@ -80,7 +80,7 @@ class _ShellState extends State<Shell> {
 
   ({String ok, bool right}) get _hints => switch (_tab) {
         AppTab.home => (ok: 'Regarder la chaîne', right: true),
-        AppTab.live => (ok: 'Plein écran', right: false),
+        AppTab.live => (ok: 'Choisir la chaîne', right: false),
         AppTab.audios => (ok: 'Sélectionner', right: false),
         AppTab.news => (ok: 'Lire', right: false),
         AppTab.videos => (ok: 'Voir le programme', right: false),
@@ -119,23 +119,6 @@ class _ShellState extends State<Shell> {
                 ),
               ),
             ),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 130,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x000C1410), Color(0xF20C1410)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
             Positioned(
               left: hints.right ? null : Design.gutter - 10,
               right: hints.right ? Design.gutter - 40 : null,
@@ -157,7 +140,7 @@ class TabBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top),
+        padding: EdgeInsets.only(top: top, bottom: Design.hintsHeight),
         child: ClipRect(child: child),
       );
 }

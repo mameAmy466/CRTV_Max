@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -25,7 +23,6 @@ class LiveScreen extends StatefulWidget {
 class _LiveScreenState extends State<LiveScreen> {
   late Future<List<Channel>> _future = _load();
   Channel? _selected;
-  Timer? _switch;
 
   Future<List<Channel>> _load() async {
     final list = await api.channels(includeNow: true);
@@ -33,18 +30,13 @@ class _LiveScreenState extends State<LiveScreen> {
     return list;
   }
 
-  void _focusChannel(Channel c) {
-    _switch?.cancel();
-    // Petit délai pour ne pas relancer un flux à chaque déplacement du D-pad.
-    _switch = Timer(const Duration(milliseconds: 700), () {
-      if (mounted && _selected?.slug != c.slug) setState(() => _selected = c);
-    });
-  }
-
-  @override
-  void dispose() {
-    _switch?.cancel();
-    super.dispose();
+  /// OK sur une chaîne : elle passe dans l'aperçu ; OK sur la chaîne déjà en aperçu : plein écran.
+  void _choose(Channel c, Channel current) {
+    if (c.slug == current.slug) {
+      Go.channel(context, c, backLabel: 'Retour aux directs');
+    } else {
+      setState(() => _selected = c);
+    }
   }
 
   @override
@@ -64,7 +56,7 @@ class _LiveScreenState extends State<LiveScreen> {
           if (channels.isEmpty) return const EmptyPanel('Aucune chaîne disponible.');
           final sel = _selected ?? channels.firstWhere((c) => !c.isRadio, orElse: () => channels.first);
           return SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 22, bottom: 120),
+            padding: const EdgeInsets.only(top: 18, bottom: 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               RevealScope(
                 child: Padding(
@@ -76,32 +68,37 @@ class _LiveScreenState extends State<LiveScreen> {
                   ]),
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
               RevealScope(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 96),
                     child: Row(children: [
-                      const Text.rich(TextSpan(children: [
-                        TextSpan(text: 'NOS CHAINES ', style: TextStyle(fontWeight: FontWeight.w400)),
-                        TextSpan(text: 'EN DIRECT', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w400)),
-                      ]), style: TextStyle(fontSize: 31)),
+                      const Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: 'NOS CHAINES ', style: TextStyle(fontWeight: FontWeight.w400)),
+                            TextSpan(
+                                text: 'EN DIRECT',
+                                style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w400)),
+                          ]),
+                          style: TextStyle(fontSize: 31)),
                       const SizedBox(width: 100),
-                      Icon(Icons.keyboard_double_arrow_right_rounded, size: 34, color: AppColors.text.withValues(alpha: .8)),
+                      Icon(Icons.keyboard_double_arrow_right_rounded,
+                          size: 34, color: AppColors.text.withValues(alpha: .8)),
                     ]),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 20),
                   HRow(
-                    height: 310,
+                    height: 290,
                     spacing: 22,
                     padding: const EdgeInsets.symmetric(horizontal: 96),
                     children: [
                       for (var i = 0; i < channels.length; i++)
                         _ChannelTile(
                           channel: channels[i],
-                          autofocus: i == 0,
-                          onFocus: () => _focusChannel(channels[i]),
-                          onSelect: () => Go.channel(context, channels[i], backLabel: 'Retour aux directs'),
+                          playing: channels[i].slug == sel.slug,
+                          autofocus: channels[i].slug == sel.slug,
+                          onSelect: () => _choose(channels[i], sel),
                         ),
                     ],
                   ),
@@ -230,7 +227,7 @@ class _LivePreviewState extends State<_LivePreview> {
     final slot = ch.now?.current ?? ch.now?.next;
     return Column(children: [
       SizedBox(
-        height: 330,
+        height: 310,
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black),
           if (ready && !ch.isRadio)
@@ -249,8 +246,7 @@ class _LivePreviewState extends State<_LivePreview> {
               child: NetImage(ch.isRadio ? (slot?.showPoster ?? ch.logo) : slot?.showPoster ?? ch.logo,
                   fit: ch.isRadio ? BoxFit.contain : BoxFit.cover),
             ),
-          if (c != null && !ready && !_failed)
-            const Center(child: CircularProgressIndicator(color: AppColors.focus)),
+          if (c != null && !ready && !_failed) const Center(child: CircularProgressIndicator(color: AppColors.focus)),
           if (_failed)
             const Center(
               child: Text('Aperçu indisponible', style: TextStyle(fontSize: 24, color: AppColors.textDim)),
@@ -267,11 +263,12 @@ class _LivePreviewState extends State<_LivePreview> {
         ]),
       ),
       Container(
-        height: 92,
+        height: 88,
         color: const Color(0xFF13201A),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(children: [
-          _IconBtn(icon: ready && c.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, onSelect: _toggle),
+          _IconBtn(
+              icon: ready && c.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, onSelect: _toggle),
           const SizedBox(width: 10),
           _IconBtn(icon: _muted ? Icons.volume_off_outlined : Icons.volume_up_outlined, onSelect: _mute),
           const SizedBox(width: 24),
@@ -318,10 +315,10 @@ class _IconBtn extends StatelessWidget {
 }
 
 class _ChannelTile extends StatelessWidget {
-  const _ChannelTile({required this.channel, required this.onSelect, required this.onFocus, this.autofocus = false});
+  const _ChannelTile({required this.channel, required this.onSelect, this.playing = false, this.autofocus = false});
   final Channel channel;
   final VoidCallback onSelect;
-  final VoidCallback onFocus;
+  final bool playing;
   final bool autofocus;
 
   @override
@@ -331,7 +328,6 @@ class _ChannelTile extends StatelessWidget {
     final slot = cur ?? channel.now?.next;
     return TvFocusable(
       autofocus: autofocus,
-      onFocus: onFocus,
       onSelect: onSelect,
       builder: (_, f) => Container(
         width: 336,
@@ -342,29 +338,39 @@ class _ChannelTile extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
-            height: 186,
+            height: 172,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: Stack(fit: StackFit.expand, children: [
                 NetImage(slot?.showPoster ?? channel.logo),
+                if (playing)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(3)),
+                      child: const Text('• EN LECTURE', style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
                 Positioned(
                   right: 8,
                   bottom: 8,
                   child: SizedBox(
                     width: 84,
                     height: 34,
-                    child: NetImage(channel.logo, fit: BoxFit.contain, alignment: Alignment.bottomRight,
-                        placeholder: const SizedBox.shrink()),
+                    child: NetImage(channel.logo,
+                        fit: BoxFit.contain, alignment: Alignment.bottomRight, placeholder: const SizedBox.shrink()),
                   ),
                 ),
               ]),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(slot?.showTitle ?? channel.name,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 25)),
-          const SizedBox(height: 26),
-          _Bar(progress: cur != null ? cur.progressAt(now) : 0, active: f),
+          const SizedBox(height: 20),
+          _Bar(progress: cur != null ? cur.progressAt(now) : 0, active: f || playing),
         ]),
       ),
     );

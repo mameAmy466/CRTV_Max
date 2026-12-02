@@ -195,7 +195,7 @@ class SubPage extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: Stack(children: [
-          Positioned.fill(child: child),
+          Positioned(left: 0, right: 0, top: 0, bottom: Design.hintsHeight, child: ClipRect(child: child)),
           Positioned(left: Design.gutter - 10, bottom: 34, child: KeyHints(okLabel: okLabel)),
         ]),
       ),

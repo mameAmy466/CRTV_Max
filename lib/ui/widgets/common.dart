@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/tve_api.dart';
 import '../theme.dart';
@@ -154,29 +155,109 @@ class SectionHeader extends StatelessWidget {
 }
 
 /// Rangée horizontale défilante d'éléments focusables.
-class HRow extends StatelessWidget {
-  const HRow({super.key, required this.children, required this.height, this.spacing = 30, this.padding});
+///
+/// - ← / → déplacent le focus d'un élément à l'autre dans la rangée ; aux extrémités
+///   le focus reste en place (pas de saut vers une autre rangée).
+/// - En revenant sur la rangée (↑ / ↓), le focus retrouve le dernier élément visité
+///   et la rangée garde sa position de défilement.
+class HRow extends StatefulWidget {
+  const HRow({
+    super.key,
+    required this.children,
+    required this.height,
+    this.spacing = 30,
+    this.padding,
+    this.trapLeftEdge = true,
+  });
   final List<Widget> children;
   final double height;
   final double spacing;
   final EdgeInsets? padding;
 
+  /// false : ← sur le premier élément laisse le focus sortir à gauche (ex. Guide TV).
+  final bool trapLeftEdge;
+
+  @override
+  State<HRow> createState() => _HRowState();
+}
+
+class _HRowState extends State<HRow> {
+  final _node = FocusNode(debugLabel: 'hrow', canRequestFocus: false, skipTraversal: true);
+  FocusNode? _last;
+  bool _had = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusMoved);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusMoved);
+    _node.dispose();
+    super.dispose();
+  }
+
+  List<FocusNode> _items() {
+    final l = _node.traversalDescendants.where((n) => n.canRequestFocus && n.context != null).toList();
+    l.sort((a, b) => a.rect.left.compareTo(b.rect.left));
+    return l;
+  }
+
+  void _onFocusMoved() {
+    if (!mounted) return;
+    final has = _node.hasFocus;
+    final cur = FocusManager.instance.primaryFocus;
+    if (has && !_had) {
+      // On entre dans la rangée : on revient sur le dernier élément visité.
+      final last = _last;
+      if (last != null && last != cur && last.context != null && _items().contains(last)) {
+        _had = true;
+        last.requestFocus();
+        return;
+      }
+    }
+    if (has && cur != null) _last = cur;
+    _had = has;
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final right = e.logicalKey == LogicalKeyboardKey.arrowRight;
+    final left = e.logicalKey == LogicalKeyboardKey.arrowLeft;
+    if (!right && !left) return KeyEventResult.ignored;
+    final items = _items();
+    final cur = FocusManager.instance.primaryFocus;
+    final i = cur == null ? -1 : items.indexOf(cur);
+    if (i < 0) return KeyEventResult.ignored;
+    final j = i + (right ? 1 : -1);
+    if (j < 0) return widget.trapLeftEdge ? KeyEventResult.handled : KeyEventResult.ignored;
+    if (j >= items.length) return KeyEventResult.handled;
+    items[j].requestFocus();
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        padding: padding ?? const EdgeInsets.symmetric(horizontal: Design.gutter),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) SizedBox(width: spacing),
-              children[i],
+    return Focus(
+      focusNode: _node,
+      onKeyEvent: _onKey,
+      child: SizedBox(
+        height: widget.height,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: Design.gutter),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < widget.children.length; i++) ...[
+                if (i > 0) SizedBox(width: widget.spacing),
+                widget.children[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

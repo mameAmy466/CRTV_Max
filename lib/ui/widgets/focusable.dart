@@ -54,7 +54,13 @@ class _TvFocusableState extends State<TvFocusable> {
     setState(() => _focused = f);
     if (f) {
       widget.onFocus?.call();
-      if (widget.reveal) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+      if (widget.reveal) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+        // Seconde passe une fois l'animation d'agrandissement terminée (cartes « directs »).
+        Future.delayed(const Duration(milliseconds: 260), () {
+          if (mounted && _focused) _reveal();
+        });
+      }
     }
   }
 

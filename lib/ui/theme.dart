@@ -25,6 +25,9 @@ class Design {
   static const double gutter = 107;
   static const double navHeight = 150;
   static const double focusBorder = 2;
+
+  /// Hauteur réservée en bas à la barre d'aide télécommande.
+  static const double hintsHeight = 96;
 }
 
 ThemeData buildTheme() {

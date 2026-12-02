@@ -48,8 +48,7 @@ class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key, required this.request});
   final PlayRequest request;
 
-  static Future<void> open(BuildContext context, PlayRequest request) =>
-      Navigator.of(context).push(PageRouteBuilder(
+  static Future<void> open(BuildContext context, PlayRequest request) => Navigator.of(context).push(PageRouteBuilder(
         pageBuilder: (_, __, ___) => PlayerScreen(request: request),
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
@@ -147,7 +146,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.mediaPlayPause || k == LogicalKeyboardKey.mediaPlay || k == LogicalKeyboardKey.mediaPause) {
+    if (k == LogicalKeyboardKey.mediaPlayPause ||
+        k == LogicalKeyboardKey.mediaPlay ||
+        k == LogicalKeyboardKey.mediaPause) {
       _togglePlay();
       return true;
     }
@@ -237,60 +238,71 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final c = _ctrl;
     final ready = c != null && c.value.isInitialized;
     final showOverlay = _overlay || r.audioOnly || _error != null;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Focus(
-        focusNode: _rootFocus,
-        onKeyEvent: _onRootKey,
-        child: Stack(fit: StackFit.expand, children: [
-          if (r.audioOnly || !ready) _Artwork(request: r),
-          if (ready && !r.audioOnly)
-            Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
-          // Voile sombre sous les commandes.
-          IgnorePointer(
-            child: AnimatedOpacity(
-              opacity: showOverlay ? 1 : 0,
-              duration: const Duration(milliseconds: 250),
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xAA000000), Color(0x66000000), Color(0xE6000000)],
-                    stops: [0, .45, 1],
+    // Retour : si les contrôles sont affichés, on les masque ; sinon on quitte le lecteur.
+    final canHide = _overlay && !r.audioOnly && _error == null && ready;
+    return PopScope(
+      canPop: !canHide,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _hideTimer?.cancel();
+        setState(() => _overlay = false);
+        _rootFocus.requestFocus();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Focus(
+          focusNode: _rootFocus,
+          onKeyEvent: _onRootKey,
+          child: Stack(fit: StackFit.expand, children: [
+            if (r.audioOnly || !ready) _Artwork(request: r),
+            if (ready && !r.audioOnly)
+              Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+            // Voile sombre sous les commandes.
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: showOverlay ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xAA000000), Color(0x66000000), Color(0xE6000000)],
+                      stops: [0, .45, 1],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (_error == null && (!ready || c.value.isBuffering))
-            const Center(
-              child: SizedBox(
-                width: 150,
-                height: 150,
-                child: CircularProgressIndicator(color: AppColors.focus, strokeWidth: 3),
-              ),
-            ),
-          if (_error != null)
-            ErrorPanel(message: _error!, onRetry: _start)
-          else
-            ExcludeFocus(
-              excluding: !showOverlay,
-              child: AnimatedOpacity(
-                opacity: showOverlay ? 1 : 0,
-                duration: const Duration(milliseconds: 250),
-                child: _Controls(
-                  request: r,
-                  ctrl: ready ? c : null,
-                  playFocus: _playFocus,
-                  onBack: () => Navigator.of(context).maybePop(),
-                  onToggle: _togglePlay,
-                  onSeek: _seek,
-                  onLive: _goLive,
+            if (_error == null && (!ready || c.value.isBuffering))
+              const Center(
+                child: SizedBox(
+                  width: 150,
+                  height: 150,
+                  child: CircularProgressIndicator(color: AppColors.focus, strokeWidth: 3),
                 ),
               ),
-            ),
-        ]),
+            if (_error != null)
+              ErrorPanel(message: _error!, onRetry: _start)
+            else
+              ExcludeFocus(
+                excluding: !showOverlay,
+                child: AnimatedOpacity(
+                  opacity: showOverlay ? 1 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  child: _Controls(
+                    request: r,
+                    ctrl: ready ? c : null,
+                    playFocus: _playFocus,
+                    onBack: () => Navigator.of(context).maybePop(),
+                    onToggle: _togglePlay,
+                    onSeek: _seek,
+                    onLive: _goLive,
+                  ),
+                ),
+              ),
+          ]),
+        ),
       ),
     );
   }
@@ -367,9 +379,8 @@ class _Controls extends StatelessWidget {
         ),
       ),
       // Commandes centrales
-      Align(
-        alignment: const Alignment(0, -.02),
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Center(
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
           if (!request.live) _SkipButton(icon: Icons.fast_rewind_rounded, label: '-10s', onSelect: () => onSeek(-10)),
           if (!request.live) const SizedBox(width: 48),
           TvFocusable(
@@ -411,7 +422,11 @@ class _Controls extends StatelessWidget {
             Text(request.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textDim)),
           ],
           const SizedBox(height: 40),
-          _Timeline(progress: progress.clamp(0.0, 1.0)),
+          _SeekBar(
+            ctrl: hasTimeline ? ctrl : null,
+            progress: progress.clamp(0.0, 1.0),
+            onToggle: onToggle,
+          ),
           const SizedBox(height: 14),
           Row(children: [
             if (hasTimeline)
@@ -444,28 +459,112 @@ class _Controls extends StatelessWidget {
   }
 }
 
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.progress});
+/// Barre de progression pilotable à la télécommande (VOD uniquement) :
+/// ← / → déplacent la tête de lecture (10 s, puis 30 s en maintenant la touche),
+/// la position est appliquée après un court délai ou tout de suite avec OK.
+class _SeekBar extends StatefulWidget {
+  const _SeekBar({required this.ctrl, required this.progress, required this.onToggle});
+  final VideoPlayerController? ctrl;
   final double progress;
+  final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) => SizedBox(
-          height: 24,
-          child: Stack(alignment: Alignment.centerLeft, children: [
-            Container(height: 4, color: const Color(0xFF3E5A4C)),
-            Container(height: 4, width: box.maxWidth * progress, color: Colors.white),
-            Positioned(
-              left: (box.maxWidth * progress - 11).clamp(0.0, box.maxWidth - 22),
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+  State<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<_SeekBar> {
+  bool _focused = false;
+  Duration? _target; // position visée pendant le déplacement
+  Timer? _commit;
+
+  @override
+  void dispose() {
+    _commit?.cancel();
+    super.dispose();
+  }
+
+  void _apply() {
+    final c = widget.ctrl;
+    final t = _target;
+    _commit?.cancel();
+    if (c != null && t != null) c.seekTo(t);
+    setState(() => _target = null);
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final c = widget.ctrl;
+    if (c == null || e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
+      final step = Duration(seconds: e is KeyRepeatEvent ? 30 : 10);
+      final from = _target ?? c.value.position;
+      var t = k == LogicalKeyboardKey.arrowRight ? from + step : from - step;
+      if (t < Duration.zero) t = Duration.zero;
+      if (t > c.value.duration) t = c.value.duration;
+      setState(() => _target = t);
+      _commit?.cancel();
+      _commit = Timer(const Duration(milliseconds: 700), _apply);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.gameButtonA) {
+      _target != null ? _apply() : widget.onToggle();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.ctrl;
+    final enabled = c != null;
+    final dur = c?.value.duration ?? Duration.zero;
+    final p = _target != null && dur > Duration.zero ? _target!.inMilliseconds / dur.inMilliseconds : widget.progress;
+    final f = _focused && enabled;
+    return Focus(
+      canRequestFocus: enabled,
+      skipTraversal: !enabled,
+      onFocusChange: (v) => setState(() => _focused = v),
+      onKeyEvent: _onKey,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final knob = f ? 30.0 : 22.0;
+          final x = (w * p).clamp(0.0, w);
+          return SizedBox(
+            height: 70,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+              Container(height: f ? 8 : 4, color: const Color(0xFF3E5A4C)),
+              Container(height: f ? 8 : 4, width: x, color: f ? AppColors.focus : Colors.white),
+              Positioned(
+                left: (x - knob / 2).clamp(0.0, w - knob),
+                child: Container(
+                  width: knob,
+                  height: knob,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: f ? Border.all(color: AppColors.focus, width: 2) : null,
+                  ),
+                ),
               ),
-            ),
-          ]),
-        ),
-      );
+              if (_target != null)
+                Positioned(
+                  left: (x - 60).clamp(0.0, w - 120),
+                  top: -30,
+                  child: Container(
+                    width: 120,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    color: const Color(0xCC000000),
+                    child: Text(clock(_target!), style: const TextStyle(fontSize: 22)),
+                  ),
+                ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _SkipButton extends StatelessWidget {
@@ -475,12 +574,13 @@ class _SkipButton extends StatelessWidget {
   final VoidCallback onSelect;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: TvFocusable(
-          onSelect: onSelect,
-          reveal: false,
-          builder: (_, f) => Column(children: [
+  Widget build(BuildContext context) => TvFocusable(
+        onSelect: onSelect,
+        reveal: false,
+        builder: (_, f) => SizedBox(
+          width: 80,
+          height: 60,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               width: 60,
@@ -491,8 +591,10 @@ class _SkipButton extends StatelessWidget {
               ),
               child: Icon(icon, size: 34),
             ),
-            const SizedBox(height: 14),
-            Text(label, style: const TextStyle(fontSize: 21)),
+            Positioned(
+              top: 74,
+              child: Text(label, style: const TextStyle(fontSize: 21)),
+            ),
           ]),
         ),
       );

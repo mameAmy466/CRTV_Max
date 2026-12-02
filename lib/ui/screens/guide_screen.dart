@@ -75,6 +75,7 @@ class _GuideScreenState extends State<GuideScreen> {
                     height: 64,
                     spacing: 12,
                     padding: EdgeInsets.zero,
+                    trapLeftEdge: false,
                     children: [
                       for (var i = 0; i < 7; i++)
                         FilterChipTv(label: _dayLabel(i), selected: _day == i, onSelect: () => setState(() => _day = i)),
