@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../logos.dart';
@@ -75,7 +77,7 @@ class TopNav extends StatelessWidget {
           const Spacer(),
           for (final t in mainTabs) ...[
             _NavItem(tab: t, selected: t == current, onSelect: () => onTab(t), focusNode: tabNodes[t]),
-            if (t != mainTabs.last) const SizedBox(width: 30),
+            if (t != mainTabs.last) const SizedBox(width: 18),
           ],
           const Spacer(),
           SizedBox(
@@ -97,6 +99,51 @@ class _TextLogo extends StatelessWidget {
       );
 }
 
+/// Fond « verre dépoli » des boutons du menu : flou de l'arrière-plan,
+/// voile translucide et léger reflet, sans bordure.
+class _Glass extends StatelessWidget {
+  const _Glass(
+      {required this.focused,
+      required this.selected,
+      required this.radius,
+      required this.child,
+      this.width,
+      this.padding});
+  final bool focused;
+  final bool selected;
+  final BorderRadius radius;
+  final Widget child;
+  final double? width;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Color> tint = focused
+        ? const [Color(0xF2FFFFFF), Color(0xDDFFFFFF)]
+        : selected
+            ? const [Color(0x40FFFFFF), Color(0x26FFFFFF)]
+            : const [Color(0x24FFFFFF), Color(0x0FFFFFFF)];
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: width,
+          height: width ?? 56,
+          padding: padding,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tint),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 class _RoundButton extends StatelessWidget {
   const _RoundButton({required this.icon, required this.onSelect, this.selected = false, this.focusNode});
   final IconData icon;
@@ -109,17 +156,12 @@ class _RoundButton extends StatelessWidget {
         onSelect: onSelect,
         focusNode: focusNode,
         reveal: false,
-        builder: (_, f) => AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+        builder: (_, f) => _Glass(
+          focused: f,
+          selected: selected,
           width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: f ? Colors.white : (selected ? const Color(0xFF2A1416) : AppColors.navItem),
-            border: Border.all(
-                color: f ? AppColors.focus : (selected ? AppColors.accent : const Color(0x22FFFFFF)), width: f ? 2 : 1),
-          ),
-          child: Icon(icon, size: 32, color: f ? Colors.black : (selected ? AppColors.accent : AppColors.text)),
+          radius: BorderRadius.circular(30),
+          child: Icon(icon, size: 32, color: f ? Colors.black : (selected ? AppColors.focus : AppColors.text)),
         ),
       );
 }
@@ -136,27 +178,20 @@ class _NavItem extends StatelessWidget {
         focusNode: focusNode,
         onSelect: onSelect,
         reveal: false,
-        builder: (_, f) => AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: f ? Colors.white : AppColors.navItem,
-            border: Border(
-              bottom: BorderSide(color: selected ? AppColors.accent : Colors.transparent, width: 2),
-            ),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(tab.icon, size: 28, color: f ? Colors.black : AppColors.text),
-            const SizedBox(width: 14),
-            Text(tab.label,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w400,
-                  color: f ? Colors.black : AppColors.text,
-                )),
-          ]),
-        ),
+        builder: (_, f) {
+          final color = f ? Colors.black : (selected ? AppColors.focus : AppColors.text);
+          return _Glass(
+            focused: f,
+            selected: selected,
+            radius: BorderRadius.circular(28),
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(tab.icon, size: 28, color: color),
+              const SizedBox(width: 12),
+              Text(tab.label, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: color)),
+            ]),
+          );
+        },
       );
 }
 
