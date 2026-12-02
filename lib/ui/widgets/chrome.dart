@@ -119,11 +119,11 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Color> tint = focused
-        ? const [Color(0xF2FFFFFF), Color(0xDDFFFFFF)]
+        ? const [Color(0x52FFFFFF), Color(0x38FFFFFF)]
         : selected
             ? const [Color(0x40FFFFFF), Color(0x26FFFFFF)]
             : const [Color(0x24FFFFFF), Color(0x0FFFFFFF)];
-    return ClipRRect(
+    final glass = ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
@@ -141,6 +141,20 @@ class _Glass extends StatelessWidget {
         ),
       ),
     );
+    // Au focus : trait rouge en bas du bouton.
+    return Stack(children: [
+      glass,
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: focused ? 1 : 0,
+          child: Container(height: 3, color: AppColors.accent),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -160,8 +174,8 @@ class _RoundButton extends StatelessWidget {
           focused: f,
           selected: selected,
           width: 60,
-          radius: BorderRadius.circular(30),
-          child: Icon(icon, size: 32, color: f ? Colors.black : (selected ? AppColors.focus : AppColors.text)),
+          radius: BorderRadius.circular(8),
+          child: Icon(icon, size: 32, color: selected && !f ? AppColors.focus : AppColors.text),
         ),
       );
 }
@@ -179,11 +193,11 @@ class _NavItem extends StatelessWidget {
         onSelect: onSelect,
         reveal: false,
         builder: (_, f) {
-          final color = f ? Colors.black : (selected ? AppColors.focus : AppColors.text);
+          final color = selected && !f ? AppColors.focus : AppColors.text;
           return _Glass(
             focused: f,
             selected: selected,
-            radius: BorderRadius.circular(28),
+            radius: BorderRadius.circular(8),
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(tab.icon, size: 28, color: color),
