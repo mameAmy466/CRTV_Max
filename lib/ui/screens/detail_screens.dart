@@ -69,7 +69,8 @@ class _ShowBody extends StatelessWidget {
                 Text(show.title, style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w400, height: 1.1)),
                 if (show.description != null) ...[
                   const SizedBox(height: 20),
-                  Text(htmlToText(show.description), maxLines: 4, overflow: TextOverflow.ellipsis, style: AppText.sectionSubtitle),
+                  Text(htmlToText(show.description),
+                      maxLines: 4, overflow: TextOverflow.ellipsis, style: AppText.sectionSubtitle),
                 ],
                 if (schedule != null && schedule.starts != null) ...[
                   const SizedBox(height: 20),

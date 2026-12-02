@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../logos.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'focusable.dart';
@@ -80,7 +81,7 @@ class TopNav extends StatelessWidget {
           SizedBox(
             width: 150,
             height: 64,
-            child: NetImage(logo, fit: BoxFit.contain, placeholder: const _TextLogo()),
+            child: NetImage(logo, asset: Logos.crtv, fit: BoxFit.contain, placeholder: const _TextLogo()),
           ),
         ]),
       ),

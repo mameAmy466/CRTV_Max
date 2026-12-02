@@ -54,7 +54,8 @@ class _VideosScreenState extends State<VideosScreen> {
                     spacing: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 96),
                     children: [
-                      FilterChipTv(label: 'Tout', selected: _category == null, onSelect: () => setState(() => _category = null)),
+                      FilterChipTv(
+                          label: 'Tout', selected: _category == null, onSelect: () => setState(() => _category = null)),
                       for (final c in cats)
                         FilterChipTv(
                           label: _pretty(c.name),
@@ -68,7 +69,10 @@ class _VideosScreenState extends State<VideosScreen> {
               ),
               if (_category == null) ...[
                 _ResumeRow(key: ValueKey(_resumeVersion), onOpen: _open),
-                _Row(title: 'Derniers journaux TV', load: () => api.videos(category: 'journaux-editions', limit: 16), onOpen: _open),
+                _Row(
+                    title: 'Derniers journaux TV',
+                    load: () => api.videos(category: 'journaux-editions', limit: 16),
+                    onOpen: _open),
                 _Row(title: 'Dernières vidéos', load: () => api.videos(limit: 16), onOpen: _open),
                 for (final c in cats.where((c) => c.slug != 'journaux-editions'))
                   _Row(title: _pretty(c.name), load: () => api.videos(category: c.slug, limit: 16), onOpen: _open),
@@ -142,15 +146,19 @@ class _ResumeCard extends StatelessWidget {
             border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(children: [
-            SizedBox(width: 236, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: NetImage(entry.thumbnail))),
+            SizedBox(
+                width: 236, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: NetImage(entry.thumbnail))),
             const SizedBox(width: 20),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(height: 8),
                 Text(entry.showTitle ?? entry.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
                 const Spacer(),
-                Text('${entry.remainingMinutes} min restantes', style: const TextStyle(fontSize: 26, color: AppColors.textDim)),
+                Text('${entry.remainingMinutes} min restantes',
+                    style: const TextStyle(fontSize: 26, color: AppColors.textDim)),
                 const SizedBox(height: 16),
                 ThinProgress(entry.progress),
                 const SizedBox(height: 18),

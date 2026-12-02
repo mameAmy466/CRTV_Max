@@ -47,7 +47,11 @@ class LiveChannelCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (wide) ...[
-              SizedBox(width: 160, child: NetImage(slot?.showPoster ?? channel.logo)),
+              SizedBox(
+                  width: 160,
+                  child: NetImage(slot?.showPoster ?? channel.logo,
+                      asset: slot?.showPoster == null ? channel.assetLogo : null,
+                      fit: slot?.showPoster == null ? BoxFit.contain : BoxFit.cover)),
               const SizedBox(width: 20),
             ],
             Expanded(
@@ -60,6 +64,7 @@ class LiveChannelCard extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 200),
                       child: NetImage(
                         channel.logo,
+                        asset: channel.assetLogo,
                         fit: BoxFit.contain,
                         alignment: Alignment.topLeft,
                         placeholder: Text(channel.name, style: AppText.cardTitle),
@@ -126,7 +131,8 @@ class LandscapeCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-              child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
+              child: Text(title,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
             ),
             if (meta != null && meta!.isNotEmpty)
               Padding(
@@ -183,7 +189,10 @@ class PortraitCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 16),
-            Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 20, fontWeight: FontWeight.w400)),
+            Text(title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.cardTitle.copyWith(fontSize: 20, fontWeight: FontWeight.w400)),
             if (hasMeta) ...[
               const SizedBox(height: 16),
               Row(children: [
@@ -197,7 +206,9 @@ class PortraitCard extends StatelessWidget {
                   const Icon(Icons.circle, size: 8, color: AppColors.textDim),
                   const SizedBox(width: 16),
                   Flexible(
-                    child: Text(date!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: AppColors.textDim)),
+                    child: Text(date!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, color: AppColors.textDim)),
                   ),
                 ],
               ]),
@@ -211,7 +222,8 @@ class PortraitCard extends StatelessWidget {
 
 /// Carte actualité (avec ou sans image).
 class NewsCard extends StatelessWidget {
-  const NewsCard({super.key, required this.news, required this.onSelect, this.withImage = false, this.autofocus = false});
+  const NewsCard(
+      {super.key, required this.news, required this.onSelect, this.withImage = false, this.autofocus = false});
   final News news;
   final VoidCallback onSelect;
   final bool withImage;
@@ -247,7 +259,8 @@ class NewsCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.kicker),
                 const SizedBox(height: 38),
-                Text(news.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
+                Text(news.title,
+                    maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
               ]),
             ),
           ),
@@ -259,7 +272,8 @@ class NewsCard extends StatelessWidget {
 
 /// Carte carrée (audio / podcast / émission radio).
 class SquareCard extends StatelessWidget {
-  const SquareCard({super.key, required this.title, required this.image, required this.onSelect, this.meta, this.size = 280});
+  const SquareCard(
+      {super.key, required this.title, required this.image, required this.onSelect, this.meta, this.size = 280});
   final String title;
   final String? image;
   final String? meta;
@@ -284,12 +298,14 @@ class SquareCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-              child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 21)),
+              child: Text(title,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 21)),
             ),
             if (meta != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                child: Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cardMeta.copyWith(fontSize: 16)),
+                child: Text(meta!,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cardMeta.copyWith(fontSize: 16)),
               ),
           ]),
         ),

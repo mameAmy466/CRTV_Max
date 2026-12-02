@@ -126,9 +126,8 @@ class _VideoScreenState extends State<VideoScreen> {
           RevealScope(
             child: AsyncView<Paged<Video>>(
               compact: true,
-              load: () => v.show != null
-                  ? api.videos(show: v.show!.slug, limit: 16)
-                  : api.videos(relatedTo: v.slug, limit: 16),
+              load: () =>
+                  v.show != null ? api.videos(show: v.show!.slug, limit: 16) : api.videos(relatedTo: v.slug, limit: 16),
               isEmpty: (p) => p.items.where((x) => x.slug != v.slug).isEmpty,
               builder: (context, p) => Padding(
                 padding: const EdgeInsets.only(top: 34),

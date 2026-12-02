@@ -96,8 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: HRow(
                         height: 250,
                         children: [
-                          for (final c in channels)
-                            LiveChannelCard(channel: c, onSelect: () => Go.channel(context, c)),
+                          for (final c in channels) LiveChannelCard(channel: c, onSelect: () => Go.channel(context, c)),
                         ],
                       ),
                     ),
@@ -319,7 +318,8 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final cat = widget.items.first.categories.isNotEmpty ? widget.items.first.categories.first.name.toUpperCase() : 'À LA UNE';
+    final cat =
+        widget.items.first.categories.isNotEmpty ? widget.items.first.categories.first.name.toUpperCase() : 'À LA UNE';
     final text = widget.items.map((n) => n.title).join('     •     ');
     return Container(
       height: 50,
@@ -336,9 +336,11 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
                 builder: (_, child) => OverflowBox(
                   maxWidth: double.infinity,
                   alignment: Alignment.centerLeft,
-                  child: Transform.translate(offset: Offset(box.maxWidth - _c.value * (box.maxWidth + text.length * 13), 0), child: child),
+                  child: Transform.translate(
+                      offset: Offset(box.maxWidth - _c.value * (box.maxWidth + text.length * 13), 0), child: child),
                 ),
-                child: Text(text, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400)),
+                child: Text(text,
+                    maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400)),
               ),
             ),
           ),
@@ -450,22 +452,20 @@ class _CapsulesSection extends StatelessWidget {
     final shorts = await api.shorts(limit: 15).catchError((_) => const Paged<Short>([], null));
     if (shorts.items.isNotEmpty) {
       return [
-        for (final s in shorts.items)
-          _Capsule(s.title, s.thumbnail, s.duration, s.publishedAt, (c) => Go.short(c, s)),
+        for (final s in shorts.items) _Capsule(s.title, s.thumbnail, s.duration, s.publishedAt, (c) => Go.short(c, s)),
       ];
     }
-    final ext = await api.externalVideos(feed: 'shorts', limit: 15).catchError((_) => const Paged<ExternalVideo>([], null));
+    final ext =
+        await api.externalVideos(feed: 'shorts', limit: 15).catchError((_) => const Paged<ExternalVideo>([], null));
     if (ext.items.isNotEmpty) {
       return [
-        for (final e in ext.items)
-          _Capsule(e.title, e.thumbnail, e.duration, e.publishedAt, null),
+        for (final e in ext.items) _Capsule(e.title, e.thumbnail, e.duration, e.publishedAt, null),
       ];
     }
     final v = await api.videos(category: 'crtv-inside', limit: 15);
     final list = v.items.isNotEmpty ? v.items : (await api.videos(limit: 15, cursor: null)).items.reversed.toList();
     return [
-      for (final x in list)
-        _Capsule(x.title, x.thumbnail, x.duration, x.publishedAt, (c) => VideoScreen.open(c, x)),
+      for (final x in list) _Capsule(x.title, x.thumbnail, x.duration, x.publishedAt, (c) => VideoScreen.open(c, x)),
     ];
   }
 

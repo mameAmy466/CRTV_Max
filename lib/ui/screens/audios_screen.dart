@@ -7,6 +7,7 @@ import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../services/app_data.dart';
 import '../../utils/format.dart';
+import '../logos.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/focusable.dart';
@@ -22,6 +23,7 @@ class _Track {
     this.subtitle,
     this.artwork,
     this.logo,
+    this.assetLogo,
     this.live = false,
   });
 
@@ -31,6 +33,7 @@ class _Track {
   final String? subtitle;
   final String? artwork;
   final String? logo;
+  final String? assetLogo;
   final bool live;
   final Future<Playback> Function() resolve;
 
@@ -41,6 +44,7 @@ class _Track {
         subtitle: [a.show?.name, frenchDate(a.publishedAt)].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
         artwork: a.thumbnail,
         logo: ch?.logo,
+        assetLogo: Logos.forChannel(a.channel?.slug, a.channel?.name),
         resolve: () async {
           if (a.mediaUrl == null) throw const TveException(404, 'playback_unavailable', 'Indisponible');
           return Playback(protocol: 'audio', url: a.mediaUrl!);
@@ -58,6 +62,7 @@ class _Track {
         ].join(' · '),
         artwork: c.now?.current?.showPoster,
         logo: c.logo,
+        assetLogo: c.assetLogo,
         live: true,
         resolve: () => api.live(c.slug),
       );
@@ -191,6 +196,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                           _AudioTile(
                             title: a.title,
                             logo: _channelOf(channels, a)?.logo,
+                            assetLogo: Logos.forChannel(a.channel?.slug, a.channel?.name),
                             channelName: a.channel?.name ?? '',
                             active: _track?.id == 'a:${a.slug}',
                             onSelect: () => _play(_Track.audio(a, _channelOf(channels, a))),
@@ -217,6 +223,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                             _AudioTile(
                               title: c.now?.current?.showTitle ?? c.name,
                               logo: c.logo,
+                              assetLogo: c.assetLogo,
                               channelName: c.name,
                               live: true,
                               active: _track?.id == 'l:${c.slug}',
@@ -269,51 +276,62 @@ class _NowPlaying extends StatelessWidget {
               color: const Color(0xFF2B2A2A),
               alignment: Alignment.center,
               padding: const EdgeInsets.all(12),
-              child: NetImage(track.logo ?? track.artwork, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+              child: NetImage(track.logo ?? track.artwork,
+                  asset: track.assetLogo, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
             ),
             const SizedBox(width: 40),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(track.channelName.toUpperCase(),
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400, color: AppColors.focus)),
-                const SizedBox(height: 8),
-                Text(track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w400)),
-                const SizedBox(height: 6),
-                if (track.subtitle != null)
-                  Text(track.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textMuted)),
-                const SizedBox(height: 30),
-                Row(children: [
-                  TvFocusable(
-                    onSelect: onToggle,
-                    builder: (_, f) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      height: 86,
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      decoration: BoxDecoration(
-                        color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(track.channelName.toUpperCase(),
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w400, color: AppColors.focus)),
+                    const SizedBox(height: 8),
+                    Text(track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w400)),
+                    const SizedBox(height: 6),
+                    if (track.subtitle != null)
+                      Text(track.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textMuted)),
+                    const SizedBox(height: 30),
+                    Row(children: [
+                      TvFocusable(
+                        onSelect: onToggle,
+                        builder: (_, f) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          height: 86,
+                          padding: const EdgeInsets.symmetric(horizontal: 22),
+                          decoration: BoxDecoration(
+                            color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
+                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            loading
+                                ? const SizedBox(
+                                    width: 30,
+                                    height: 30,
+                                    child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.focus))
+                                : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40),
+                            const SizedBox(width: 22),
+                            Text(playing ? 'Pause' : 'Écouter',
+                                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500)),
+                            const SizedBox(width: 8),
+                          ]),
+                        ),
                       ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        loading
-                            ? const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.focus))
-                            : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40),
-                        const SizedBox(width: 22),
-                        Text(playing ? 'Pause' : 'Écouter', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500)),
-                        const SizedBox(width: 8),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(width: 64),
-                  Text(
-                    error ?? (playing ? (track.live ? 'Direct en cours' : 'Audio en cours') : (loading ? 'Chargement…' : '')),
-                    style: const TextStyle(fontSize: 28, color: AppColors.accent),
-                  ),
-                ]),
-              ]),
+                      const SizedBox(width: 64),
+                      Text(
+                        error ??
+                            (playing
+                                ? (track.live ? 'Direct en cours' : 'Audio en cours')
+                                : (loading ? 'Chargement…' : '')),
+                        style: const TextStyle(fontSize: 28, color: AppColors.accent),
+                      ),
+                    ]),
+                  ]),
             ),
             SizedBox(width: 340, height: 70, child: _Waveform(active: playing)),
           ]),
@@ -394,6 +412,7 @@ class _AudioTile extends StatelessWidget {
   const _AudioTile({
     required this.title,
     required this.logo,
+    this.assetLogo,
     required this.channelName,
     required this.onSelect,
     this.active = false,
@@ -402,6 +421,7 @@ class _AudioTile extends StatelessWidget {
 
   final String title;
   final String? logo;
+  final String? assetLogo;
   final String channelName;
   final VoidCallback onSelect;
   final bool active;
@@ -418,8 +438,7 @@ class _AudioTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? AppColors.cardFocused : AppColors.card,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-                color: f ? AppColors.focus : Colors.transparent, width: 2),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -427,6 +446,7 @@ class _AudioTile extends StatelessWidget {
                 width: 180,
                 height: 66,
                 child: NetImage(logo,
+                    asset: assetLogo,
                     fit: BoxFit.contain,
                     alignment: Alignment.centerLeft,
                     placeholder: Align(
@@ -438,13 +458,15 @@ class _AudioTile extends StatelessWidget {
               if (live)
                 const Padding(
                   padding: EdgeInsets.only(top: 18, right: 14),
-                  child: Text('● DIRECT', style: TextStyle(color: AppColors.accent, fontSize: 18, fontWeight: FontWeight.w400)),
+                  child: Text('● DIRECT',
+                      style: TextStyle(color: AppColors.accent, fontSize: 18, fontWeight: FontWeight.w400)),
                 ),
               Container(
                 width: 66,
                 height: 66,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: f ? Colors.white : const Color(0xFFD9DDDB)),
-                child: Icon(active ? Icons.graphic_eq_rounded : Icons.mic_none_rounded, size: 40, color: const Color(0xFF263029)),
+                child: Icon(active ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
+                    size: 40, color: const Color(0xFF263029)),
               ),
             ]),
             const Spacer(),

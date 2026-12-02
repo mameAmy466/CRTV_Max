@@ -15,8 +15,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _anim =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..forward();
+  late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+    ..forward();
 
   @override
   void initState() {

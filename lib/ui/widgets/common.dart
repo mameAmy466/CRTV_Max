@@ -58,8 +58,12 @@ class AppBackground extends StatelessWidget {
 
 /// Image réseau avec placeholder et repli silencieux.
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.placeholder});
+  const NetImage(this.url,
+      {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.placeholder, this.asset});
   final String? url;
+
+  /// Image embarquée prioritaire (logos) ; si elle manque, on charge [url].
+  final String? asset;
   final BoxFit fit;
   final Alignment alignment;
   final Widget? placeholder;
@@ -71,6 +75,15 @@ class NetImage extends StatelessWidget {
           color: Color(0xFF1B2A22),
           child: Center(child: Icon(Icons.tv_rounded, color: Color(0x33FFFFFF), size: 48)),
         );
+    if (asset != null) {
+      return Image.asset(
+        asset!,
+        fit: fit,
+        alignment: alignment,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => NetImage(url, fit: fit, alignment: alignment, placeholder: placeholder),
+      );
+    }
     if (url == null || url!.isEmpty) return ph;
     return Image.network(
       url!,

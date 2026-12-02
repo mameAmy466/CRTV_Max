@@ -1,6 +1,8 @@
 // Modèles de l'API TVE v3 (https://tveapi.acan.group/v3/docs).
 // Le parsing est volontairement tolérant : tout champ absent ou null est accepté.
 
+import '../ui/logos.dart';
+
 typedef Json = Map<String, dynamic>;
 
 String? _s(dynamic v) => v is String && v.trim().isNotEmpty ? v : null;
@@ -163,8 +165,7 @@ class NowNext {
   final ScheduleSlot? next;
   const NowNext(this.current, this.next);
 
-  factory NowNext.fromJson(Json j) =>
-      NowNext(ScheduleSlot.fromJson(j['current']), ScheduleSlot.fromJson(j['next']));
+  factory NowNext.fromJson(Json j) => NowNext(ScheduleSlot.fromJson(j['current']), ScheduleSlot.fromJson(j['next']));
 }
 
 class Channel {
@@ -189,6 +190,9 @@ class Channel {
   });
 
   bool get isRadio => kind == 'radio';
+
+  /// Logo embarqué dans l'app pour cette chaîne (null si aucun).
+  String? get assetLogo => Logos.forChannel(slug, name);
 
   factory Channel.fromJson(Json j) => Channel(
         slug: _s(j['slug']) ?? '',

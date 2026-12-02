@@ -66,8 +66,7 @@ class TveApi {
       final s = v is Iterable ? v.join(',') : v.toString();
       if (s.isNotEmpty) params[k] = s;
     });
-    return Uri.parse('$baseUrl/groups/$group$path')
-        .replace(queryParameters: params.isEmpty ? null : params);
+    return Uri.parse('$baseUrl/groups/$group$path').replace(queryParameters: params.isEmpty ? null : params);
   }
 
   Future<dynamic> _get(String path, {Map<String, Object?> query = const {}, bool cache = true}) async {
@@ -77,9 +76,8 @@ class TveApi {
       final hit = _cache[key];
       if (hit != null && DateTime.now().difference(hit.$1) < AppConfig.cacheTtl) return hit.$2;
     }
-    final res = await _client
-        .get(uri, headers: const {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 20));
+    final res =
+        await _client.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
     dynamic body;
     try {
       body = jsonDecode(utf8.decode(res.bodyBytes));
@@ -102,9 +100,7 @@ class TveApi {
   Future<Paged<T>> _page<T>(String path, T Function(Json) parse, Map<String, Object?> query) async {
     final body = await _get(path, query: query);
     final data = body['data'];
-    final items = data is List
-        ? data.whereType<Map>().map((e) => parse(e.cast<String, dynamic>())).toList()
-        : <T>[];
+    final items = data is List ? data.whereType<Map>().map((e) => parse(e.cast<String, dynamic>())).toList() : <T>[];
     final meta = body['meta'];
     return Paged(items, meta is Map ? meta['next_cursor'] as String? : null);
   }
@@ -123,12 +119,10 @@ class TveApi {
       }))
           .items;
 
-  Future<Channel> channel(String slug) =>
-      _item('/channels/$slug', Channel.fromJson, query: {'include': 'now'});
+  Future<Channel> channel(String slug) => _item('/channels/$slug', Channel.fromJson, query: {'include': 'now'});
 
   /// URL de lecture signée du direct (jamais mise en cache).
-  Future<Playback> live(String channelSlug) =>
-      _item('/channels/$channelSlug/live', Playback.fromJson, cache: false);
+  Future<Playback> live(String channelSlug) => _item('/channels/$channelSlug/live', Playback.fromJson, cache: false);
 
   // ------------------------------------------------------------ Grille TV
   Future<List<ChannelNow>> scheduleNow({List<String>? kind}) async {
@@ -143,10 +137,7 @@ class TveApi {
   /// Grille d'une journée (`date` au format YYYY-MM-DD, heure locale du groupe).
   Future<List<ScheduleSlot>> schedule({String? date, String? channel, List<String>? kind}) async {
     final body = await _get('/schedule', query: {'date': date, 'channel': channel, 'kind': kind});
-    return (body['data'] as List? ?? const [])
-        .map(ScheduleSlot.fromJson)
-        .whereType<ScheduleSlot>()
-        .toList();
+    return (body['data'] as List? ?? const []).map(ScheduleSlot.fromJson).whereType<ScheduleSlot>().toList();
   }
 
   // ------------------------------------------------------------ Émissions
@@ -195,15 +186,13 @@ class TveApi {
         'cursor': cursor,
       });
 
-  Future<Playback> videoPlayback(String slug) =>
-      _item('/videos/$slug/playback', Playback.fromJson, cache: false);
+  Future<Playback> videoPlayback(String slug) => _item('/videos/$slug/playback', Playback.fromJson, cache: false);
 
   // -------------------------------------------------------------- Shorts
   Future<Paged<Short>> shorts({String? channel, int limit = 20, String? cursor}) =>
       _page('/shorts', Short.fromJson, {'channel': channel, 'limit': limit, 'cursor': cursor});
 
-  Future<Playback> shortPlayback(String slug) =>
-      _item('/shorts/$slug/playback', Playback.fromJson, cache: false);
+  Future<Playback> shortPlayback(String slug) => _item('/shorts/$slug/playback', Playback.fromJson, cache: false);
 
   Future<Paged<ExternalVideo>> externalVideos({String? feed, int limit = 20, String? cursor}) =>
       _page('/external-videos', ExternalVideo.fromJson, {'feed': feed, 'limit': limit, 'cursor': cursor});

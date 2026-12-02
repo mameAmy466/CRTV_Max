@@ -244,6 +244,7 @@ class _LivePreviewState extends State<_LivePreview> {
             Opacity(
               opacity: .6,
               child: NetImage(ch.isRadio ? (slot?.showPoster ?? ch.logo) : slot?.showPoster ?? ch.logo,
+                  asset: slot?.showPoster == null ? ch.assetLogo : null,
                   fit: ch.isRadio ? BoxFit.contain : BoxFit.cover),
             ),
           if (c != null && !ready && !_failed) const Center(child: CircularProgressIndicator(color: AppColors.focus)),
@@ -342,7 +343,9 @@ class _ChannelTile extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: Stack(fit: StackFit.expand, children: [
-                NetImage(slot?.showPoster ?? channel.logo),
+                NetImage(slot?.showPoster ?? channel.logo,
+                    asset: slot?.showPoster == null ? channel.assetLogo : null,
+                    fit: slot?.showPoster == null ? BoxFit.contain : BoxFit.cover),
                 if (playing)
                   Positioned(
                     left: 8,
@@ -360,7 +363,10 @@ class _ChannelTile extends StatelessWidget {
                     width: 84,
                     height: 34,
                     child: NetImage(channel.logo,
-                        fit: BoxFit.contain, alignment: Alignment.bottomRight, placeholder: const SizedBox.shrink()),
+                        asset: channel.assetLogo,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomRight,
+                        placeholder: const SizedBox.shrink()),
                   ),
                 ),
               ]),

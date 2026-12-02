@@ -51,5 +51,6 @@ class AppText {
   static const sectionSubtitle = TextStyle(fontSize: 26, color: AppColors.textDim);
   static const cardTitle = TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: AppColors.text, height: 1.25);
   static const cardMeta = TextStyle(fontSize: 18, color: AppColors.textMuted, letterSpacing: .3);
-  static const kicker = TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: AppColors.textMuted, letterSpacing: .8);
+  static const kicker =
+      TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: AppColors.textMuted, letterSpacing: .8);
 }

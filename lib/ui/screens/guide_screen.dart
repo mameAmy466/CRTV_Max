@@ -78,7 +78,8 @@ class _GuideScreenState extends State<GuideScreen> {
                     trapLeftEdge: false,
                     children: [
                       for (var i = 0; i < 7; i++)
-                        FilterChipTv(label: _dayLabel(i), selected: _day == i, onSelect: () => setState(() => _day = i)),
+                        FilterChipTv(
+                            label: _dayLabel(i), selected: _day == i, onSelect: () => setState(() => _day = i)),
                     ],
                   ),
                   const SizedBox(height: 26),
@@ -146,12 +147,15 @@ class _ChannelItem extends StatelessWidget {
           child: Row(children: [
             SizedBox(
               width: 110,
-              child: NetImage(channel.logo, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+              child: NetImage(channel.logo,
+                  asset: channel.assetLogo, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
             ),
             const SizedBox(width: 18),
             Expanded(
               child: Text(channel.name,
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
             ),
           ]),
         ),
@@ -189,17 +193,24 @@ class _SlotItem extends StatelessWidget {
                 child: Text('${slot.startLabel}\n${slot.endLabel}',
                     style: const TextStyle(fontSize: 24, color: AppColors.textDim, height: 1.4)),
               ),
-              SizedBox(width: 150, child: ClipRRect(borderRadius: BorderRadius.circular(4), child: NetImage(slot.showPoster))),
+              SizedBox(
+                  width: 150,
+                  child: ClipRRect(borderRadius: BorderRadius.circular(4), child: NetImage(slot.showPoster))),
               const SizedBox(width: 26),
               Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(slot.showTitle,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
-                  if (airing) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(width: 400, child: ThinProgress(slot.progressAt(now))),
-                  ],
-                ]),
+                child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(slot.showTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
+                      if (airing) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(width: 400, child: ThinProgress(slot.progressAt(now))),
+                      ],
+                    ]),
               ),
               if (airing) const Padding(padding: EdgeInsets.only(right: 16), child: LiveBadge(large: false)),
             ]),

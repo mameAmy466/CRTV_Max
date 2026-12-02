@@ -18,8 +18,7 @@ class NewsListScreen extends StatefulWidget {
 }
 
 class _NewsListScreenState extends State<NewsListScreen> {
-  late final Future<List<NewsCategory>> _cats =
-      api.newsCategories().catchError((_) => <NewsCategory>[]);
+  late final Future<List<NewsCategory>> _cats = api.newsCategories().catchError((_) => <NewsCategory>[]);
   String? _category; // null = « À la Une »
   int? _focused;
 
@@ -102,7 +101,8 @@ class _NewsListScreenState extends State<NewsListScreen> {
 
 /// Puce de filtre (catégories).
 class FilterChipTv extends StatelessWidget {
-  const FilterChipTv({super.key, required this.label, required this.selected, required this.onSelect, this.minWidth = 0});
+  const FilterChipTv(
+      {super.key, required this.label, required this.selected, required this.onSelect, this.minWidth = 0});
   final String label;
   final bool selected;
   final VoidCallback onSelect;
@@ -120,8 +120,7 @@ class FilterChipTv extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? Colors.white : (selected ? const Color(0xFF2E2614) : Colors.transparent),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-                color: f ? AppColors.focus : Colors.transparent, width: 2),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Text(label,
               style: TextStyle(
@@ -160,7 +159,8 @@ class _NewsTile extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_kicker(news), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.kicker),
                     const SizedBox(height: 40),
-                    Text(news.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
+                    Text(news.title,
+                        maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
                   ]),
                 ),
         ),
