@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../api/disk_cache.dart';
+import '../../api/tve_api.dart';
 import '../../config.dart';
 import '../../services/app_data.dart';
 import '../../services/settings.dart';
@@ -130,10 +132,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (mounted) setState(() => _toast = 'Historique de lecture effacé.');
             },
           ),
+          _OptionRow(
+            label: 'Effacer les données enregistrées',
+            value: 'Effacer',
+            onSelect: () async {
+              await DiskCache.clear();
+              api.clearCache();
+              if (mounted)
+                setState(
+                    () => _toast = 'Données enregistrées effacées : elles seront rechargées au prochain démarrage.');
+            },
+          ),
           _Note(_toast ??
               (AppData.group?.privacyPolicy != null
                   ? htmlToText(AppData.group!.privacyPolicy)
-                  : 'L’historique de lecture est conservé uniquement sur ce téléviseur.')),
+                  : 'L’historique de lecture et les données de l’application sont conservés uniquement sur ce téléviseur.')),
         ]);
       case _Section.about:
         final g = AppData.group;

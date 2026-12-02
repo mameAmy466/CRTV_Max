@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/models.dart';
+import 'disk_cache.dart';
 
 /// Erreur RFC 9457 (application/problem+json) renvoyée par l'API.
 class TveException implements Exception {
@@ -76,19 +77,41 @@ class TveApi {
       final hit = _cache[key];
       if (hit != null && DateTime.now().difference(hit.$1) < AppConfig.cacheTtl) return hit.$2;
     }
-    final res =
-        await _client.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
-    dynamic body;
     try {
-      body = jsonDecode(utf8.decode(res.bodyBytes));
+      final res =
+          await _client.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
+      dynamic body;
+      try {
+        body = jsonDecode(utf8.decode(res.bodyBytes));
+      } catch (_) {
+        body = null;
+      }
+      if (res.statusCode >= 400 || body == null) {
+        throw TveException.fromBody(res.statusCode, body);
+      }
+      if (cache) {
+        _cache[key] = (DateTime.now(), body);
+        DiskCache.write(key, res.bodyBytes);
+      }
+      return body;
+    } on TveException catch (e) {
+      // Erreur métier (404, groupe suspendu…) : on ne masque pas, sauf surcharge serveur.
+      if (cache && (e.code == 'rate_limited' || e.status >= 500)) {
+        final saved = await DiskCache.read(key);
+        if (saved != null) return saved;
+      }
+      rethrow;
     } catch (_) {
-      body = null;
+      // Réseau indisponible / délai dépassé : dernière copie enregistrée sur la TV.
+      if (cache) {
+        final saved = await DiskCache.read(key);
+        if (saved != null) {
+          _cache[key] = (DateTime.now(), saved);
+          return saved;
+        }
+      }
+      rethrow;
     }
-    if (res.statusCode >= 400 || body == null) {
-      throw TveException.fromBody(res.statusCode, body);
-    }
-    if (cache) _cache[key] = (DateTime.now(), body);
-    return body;
   }
 
   Future<T> _item<T>(String path, T Function(Json) parse,
