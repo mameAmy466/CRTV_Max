@@ -53,7 +53,11 @@ class TopNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    // Le focus reste dans le menu aux extrémités et y entre sur l'onglet actif.
+    return RowFocusTrap(
+      remember: false,
+      preferred: tabNodes[current],
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(Design.gutter, 38, Design.gutter, 0),
         child: Row(children: [
           _RoundButton(
@@ -79,6 +83,7 @@ class TopNav extends StatelessWidget {
             child: NetImage(logo, fit: BoxFit.contain, placeholder: const _TextLogo()),
           ),
         ]),
+      ),
     );
   }
 }
@@ -111,8 +116,7 @@ class _RoundButton extends StatelessWidget {
             shape: BoxShape.circle,
             color: f ? Colors.white : (selected ? const Color(0xFF2A1416) : AppColors.navItem),
             border: Border.all(
-                color: f ? AppColors.focus : (selected ? AppColors.accent : const Color(0x22FFFFFF)),
-                width: f ? 2 : 1),
+                color: f ? AppColors.focus : (selected ? AppColors.accent : const Color(0x22FFFFFF)), width: f ? 2 : 1),
           ),
           child: Icon(icon, size: 32, color: f ? Colors.black : (selected ? AppColors.accent : AppColors.text)),
         ),

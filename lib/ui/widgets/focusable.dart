@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Marque une zone (une section de l'accueil par ex.) à faire défiler en haut de l'écran
 /// quand l'un de ses éléments prend le focus.
@@ -78,23 +81,15 @@ class _TvFocusableState extends State<TvFocusable> {
       final axis = axisDirectionToAxis(s.axisDirection);
       final pos = s.position;
       final scopeRo = scope?.context.findRenderObject();
-      final scopeInside = scope != null &&
-          scopeRo != null &&
-          scope.context.findAncestorStateOfType<ScrollableState>() == s;
+      final scopeInside =
+          scope != null && scopeRo != null && scope.context.findAncestorStateOfType<ScrollableState>() == s;
       if (axis == Axis.vertical && scopeInside) {
-        pos.ensureVisible(scopeRo,
-            alignment: scope.widget.alignment,
-            duration: duration,
-            curve: curve);
+        pos.ensureVisible(scopeRo, alignment: scope.widget.alignment, duration: duration, curve: curve);
       } else {
         pos.ensureVisible(target,
-            duration: duration,
-            curve: curve,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+            duration: duration, curve: curve, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
         pos.ensureVisible(target,
-            duration: duration,
-            curve: curve,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+            duration: duration, curve: curve, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
       }
       ctx = s.context;
       s = Scrollable.maybeOf(ctx);
@@ -159,4 +154,149 @@ class FocusFrame extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Rangée d'éléments focusables pilotée à la télécommande.
+///
+/// - ← / → passent à l'élément voisin dans l'ordre visuel ; aux extrémités le focus
+///   reste en place (pas de saut vers le reste de l'écran).
+/// - En entrant dans la rangée (↑ / ↓), le focus va sur [preferred] s'il est fourni,
+///   sinon sur le dernier élément visité ([remember]).
+class RowFocusTrap extends StatefulWidget {
+  const RowFocusTrap({
+    super.key,
+    required this.child,
+    this.trapLeft = true,
+    this.trapRight = true,
+    this.remember = true,
+    this.preferred,
+  });
+
+  final Widget child;
+  final bool trapLeft;
+  final bool trapRight;
+  final bool remember;
+  final FocusNode? preferred;
+
+  @override
+  State<RowFocusTrap> createState() => _RowFocusTrapState();
+}
+
+class _RowFocusTrapState extends State<RowFocusTrap> {
+  final _node = FocusNode(debugLabel: 'row', canRequestFocus: false, skipTraversal: true);
+  FocusNode? _last;
+  bool _had = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusMoved);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusMoved);
+    _node.dispose();
+    super.dispose();
+  }
+
+  List<FocusNode> _items() {
+    final l = _node.traversalDescendants.where((n) => n.canRequestFocus && n.context != null).toList();
+    l.sort((a, b) => a.rect.left.compareTo(b.rect.left));
+    return l;
+  }
+
+  void _onFocusMoved() {
+    if (!mounted) return;
+    final has = _node.hasFocus;
+    final cur = FocusManager.instance.primaryFocus;
+    if (has && !_had) {
+      final target = widget.preferred ?? (widget.remember ? _last : null);
+      if (target != null && target != cur && target.context != null && _items().contains(target)) {
+        _had = true;
+        target.requestFocus();
+        return;
+      }
+    }
+    if (has && cur != null) _last = cur;
+    _had = has;
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final right = e.logicalKey == LogicalKeyboardKey.arrowRight;
+    final left = e.logicalKey == LogicalKeyboardKey.arrowLeft;
+    if (!right && !left) return KeyEventResult.ignored;
+    final items = _items();
+    final cur = FocusManager.instance.primaryFocus;
+    final i = cur == null ? -1 : items.indexOf(cur);
+    if (i < 0) return KeyEventResult.ignored;
+    final j = i + (right ? 1 : -1);
+    if (j < 0) return widget.trapLeft ? KeyEventResult.handled : KeyEventResult.ignored;
+    if (j >= items.length) return widget.trapRight ? KeyEventResult.handled : KeyEventResult.ignored;
+    items[j].requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(focusNode: _node, onKeyEvent: _onKey, child: widget.child);
+}
+
+/// Navigation verticale (↑ / ↓) de l'application.
+///
+/// Remplace la recherche géométrique par défaut de Flutter, qui bloque le focus quand
+/// une rangée horizontale est défilée. Règles :
+/// 1. on reste d'abord dans la même zone défilante verticale (la page), ligne par ligne,
+///    ce qui fait défiler la page jusqu'en haut avant de rejoindre le menu ;
+/// 2. on privilégie les éléments alignés horizontalement avec l'élément courant ;
+/// 3. on prend la ligne la plus proche, puis l'élément le plus proche horizontalement ;
+/// 4. sans élément dans la direction, le focus reste en place.
+class TvVerticalNavigator extends StatelessWidget {
+  const TvVerticalNavigator({super.key, required this.child});
+  final Widget child;
+
+  static ScrollableState? _vScroll(BuildContext ctx) {
+    var s = ctx.findAncestorStateOfType<ScrollableState>();
+    while (s != null) {
+      if (axisDirectionToAxis(s.widget.axisDirection) == Axis.vertical) return s;
+      s = s.context.findAncestorStateOfType<ScrollableState>();
+    }
+    return null;
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final up = e.logicalKey == LogicalKeyboardKey.arrowUp;
+    final down = e.logicalKey == LogicalKeyboardKey.arrowDown;
+    if (!up && !down) return KeyEventResult.ignored;
+    final cur = FocusManager.instance.primaryFocus;
+    final scope = cur?.nearestScope;
+    if (cur == null || cur.context == null || scope == null) return KeyEventResult.ignored;
+    final r = cur.rect;
+
+    final all = scope.traversalDescendants.where((n) {
+      if (n == cur || !n.canRequestFocus || n.skipTraversal || n.context == null) return false;
+      final c = n.rect;
+      if (c.isEmpty) return false;
+      return up ? c.bottom <= r.top + 1 : c.top >= r.bottom - 1;
+    }).toList();
+    if (all.isEmpty) return KeyEventResult.handled;
+
+    final curScroll = _vScroll(cur.context!);
+    var group = all.where((n) => _vScroll(n.context!) == curScroll).toList();
+    if (group.isEmpty) group = all;
+    final band = group.where((n) => n.rect.left < r.right && n.rect.right > r.left).toList();
+    if (band.isNotEmpty) group = band;
+
+    double gap(FocusNode n) => up ? r.top - n.rect.bottom : n.rect.top - r.bottom;
+    final g = group.map(gap).reduce(math.min);
+    final line = group.where((n) => gap(n) <= g + 40).toList()
+      ..sort((a, b) => (a.rect.center.dx - r.center.dx).abs().compareTo((b.rect.center.dx - r.center.dx).abs()));
+    line.first.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Focus(canRequestFocus: false, skipTraversal: true, onKeyEvent: _onKey, child: child);
 }

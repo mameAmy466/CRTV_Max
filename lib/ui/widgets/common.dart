@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../api/tve_api.dart';
 import '../theme.dart';
@@ -182,67 +181,10 @@ class HRow extends StatefulWidget {
 }
 
 class _HRowState extends State<HRow> {
-  final _node = FocusNode(debugLabel: 'hrow', canRequestFocus: false, skipTraversal: true);
-  FocusNode? _last;
-  bool _had = false;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_onFocusMoved);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeListener(_onFocusMoved);
-    _node.dispose();
-    super.dispose();
-  }
-
-  List<FocusNode> _items() {
-    final l = _node.traversalDescendants.where((n) => n.canRequestFocus && n.context != null).toList();
-    l.sort((a, b) => a.rect.left.compareTo(b.rect.left));
-    return l;
-  }
-
-  void _onFocusMoved() {
-    if (!mounted) return;
-    final has = _node.hasFocus;
-    final cur = FocusManager.instance.primaryFocus;
-    if (has && !_had) {
-      // On entre dans la rangée : on revient sur le dernier élément visité.
-      final last = _last;
-      if (last != null && last != cur && last.context != null && _items().contains(last)) {
-        _had = true;
-        last.requestFocus();
-        return;
-      }
-    }
-    if (has && cur != null) _last = cur;
-    _had = has;
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
-    final right = e.logicalKey == LogicalKeyboardKey.arrowRight;
-    final left = e.logicalKey == LogicalKeyboardKey.arrowLeft;
-    if (!right && !left) return KeyEventResult.ignored;
-    final items = _items();
-    final cur = FocusManager.instance.primaryFocus;
-    final i = cur == null ? -1 : items.indexOf(cur);
-    if (i < 0) return KeyEventResult.ignored;
-    final j = i + (right ? 1 : -1);
-    if (j < 0) return widget.trapLeftEdge ? KeyEventResult.handled : KeyEventResult.ignored;
-    if (j >= items.length) return KeyEventResult.handled;
-    items[j].requestFocus();
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Focus(
-      focusNode: _node,
-      onKeyEvent: _onKey,
+    return RowFocusTrap(
+      trapLeft: widget.trapLeftEdge,
       child: SizedBox(
         height: widget.height,
         child: SingleChildScrollView(

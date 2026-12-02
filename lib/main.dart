@@ -5,6 +5,7 @@ import 'services/settings.dart';
 import 'ui/screens/splash_screen.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/common.dart';
+import 'ui/widgets/focusable.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +36,7 @@ class CrtvApp extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
         const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
       },
-      builder: (context, child) => ScaledCanvas(child: child!),
+      builder: (context, child) => ScaledCanvas(child: TvVerticalNavigator(child: child!)),
       home: const SplashScreen(),
     );
   }
