@@ -1,0 +1,691 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../api/tve_api.dart';
+import '../../models/models.dart';
+import '../../services/app_data.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/focusable.dart';
+
+/// Lecteur plein écran des directs (TV et radio).
+///
+/// Contrôles :
+/// - centre : chaîne précédente · lecture/pause · chaîne suivante (+ « Revenir au direct »
+///   après une pause) ;
+/// - bas : barre des chaînes (↓ pour y descendre, ←/→ pour parcourir, OK pour zapper) ;
+/// - contrôles masqués : ↑/↓ (et CH+/CH−) changent de chaîne, toute autre touche les affiche ;
+/// - Retour : masque d'abord les contrôles, puis quitte le lecteur.
+class LivePlayerScreen extends StatefulWidget {
+  const LivePlayerScreen({super.key, required this.channel, this.channels, this.backLabel = 'Retour'});
+
+  final Channel channel;
+
+  /// Chaînes entre lesquelles zapper (par défaut : celles du même type, TV ou radio).
+  final List<Channel>? channels;
+  final String backLabel;
+
+  static Future<void> open(BuildContext context, Channel channel,
+          {List<Channel>? channels, String backLabel = 'Retour'}) =>
+      Navigator.of(context).push(PageRouteBuilder(
+        pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      ));
+
+  @override
+  State<LivePlayerScreen> createState() => _LivePlayerScreenState();
+}
+
+class _LivePlayerScreenState extends State<LivePlayerScreen> {
+  late List<Channel> _list;
+  late int _index;
+  Channel get _ch => _list[_index];
+
+  VideoPlayerController? _ctrl;
+  String? _error;
+  bool _connecting = false;
+  bool _overlay = true;
+
+  /// Vrai après une pause : la lecture est en retard sur le direct.
+  bool _behind = false;
+  int _retries = 0;
+  int _session = 0;
+
+  Timer? _hideTimer;
+  Timer? _retryTimer;
+  Timer? _refreshTimer;
+
+  final _root = FocusNode(debugLabel: 'live-root');
+  final _play = FocusNode(debugLabel: 'live-play');
+  final Map<String, FocusNode> _chipNodes = {};
+
+  FocusNode _chipNode(String slug) => _chipNodes.putIfAbsent(slug, () => FocusNode(debugLabel: 'chip-$slug'));
+
+  @override
+  void initState() {
+    super.initState();
+    final source = widget.channels ?? AppData.channels;
+    _list = source.where((c) => c.isRadio == widget.channel.isRadio).toList();
+    _index = _list.indexWhere((c) => c.slug == widget.channel.slug);
+    if (_index < 0) {
+      _list = [widget.channel, ..._list];
+      _index = 0;
+    }
+    HardwareKeyboard.instance.addHandler(_globalKey);
+    _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshNow());
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _session++;
+    HardwareKeyboard.instance.removeHandler(_globalKey);
+    _hideTimer?.cancel();
+    _retryTimer?.cancel();
+    _refreshTimer?.cancel();
+    _ctrl?.dispose();
+    _root.dispose();
+    _play.dispose();
+    for (final n in _chipNodes.values) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  // ------------------------------------------------------------ Lecture
+  Future<void> _start() async {
+    final session = ++_session;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final old = _ctrl;
+    setState(() {
+      _ctrl = null;
+      _error = null;
+      _connecting = true;
+    });
+    await old?.dispose();
+    try {
+      final pb = await api.live(_ch.slug);
+      if (session != _session) return;
+      if (!pb.isNativelyPlayable) throw const TveException(0, 'playback_unavailable', 'Indisponible');
+      final c = VideoPlayerController.networkUrl(
+        Uri.parse(pb.url),
+        formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
+      );
+      await c.initialize();
+      if (session != _session || !mounted) {
+        await c.dispose();
+        return;
+      }
+      c.addListener(_onTick);
+      await c.play();
+      setState(() {
+        _ctrl = c;
+        _connecting = false;
+        _behind = false;
+        _retries = 0;
+      });
+      _scheduleHide();
+    } on TveException catch (e) {
+      if (session == _session && mounted) {
+        setState(() {
+          _connecting = false;
+          _error = e.userMessage;
+        });
+      }
+    } catch (_) {
+      if (session == _session && mounted) _scheduleRetry();
+    }
+  }
+
+  void _scheduleRetry() {
+    if (_retries >= 3) {
+      setState(() {
+        _connecting = false;
+        _error = 'Le direct de ${_ch.name} est momentanément indisponible.';
+      });
+      _show();
+      return;
+    }
+    _retries++;
+    setState(() => _connecting = true);
+    _retryTimer?.cancel();
+    _retryTimer = Timer(const Duration(seconds: 2), _start);
+  }
+
+  void _onTick() {
+    final c = _ctrl;
+    if (c == null || !mounted) return;
+    // URL signée expirée ou coupure : on redemande un descripteur de lecture.
+    if (c.value.hasError && _retryTimer == null) _scheduleRetry();
+    setState(() {});
+  }
+
+  Future<void> _refreshNow() async {
+    try {
+      final fresh = await api.channels(includeNow: true);
+      if (!mounted) return;
+      AppData.channels = fresh;
+      final bySlug = {for (final c in fresh) c.slug: c};
+      setState(() => _list = [for (final c in _list) bySlug[c.slug] ?? c]);
+    } catch (_) {}
+  }
+
+  // ------------------------------------------------------------ Commandes
+  void _zap(int delta) {
+    if (_list.length < 2) return;
+    setState(() => _index = (_index + delta) % _list.length);
+    _start();
+    _show(focusPlay: false);
+  }
+
+  void _select(Channel c) {
+    final i = _list.indexWhere((x) => x.slug == c.slug);
+    if (i < 0) return;
+    if (i == _index && _error == null) {
+      if (!(_ctrl?.value.isPlaying ?? true)) _togglePlay();
+      _play.requestFocus();
+      return;
+    }
+    setState(() => _index = i);
+    _start();
+    _play.requestFocus();
+    _scheduleHide();
+  }
+
+  void _togglePlay() {
+    final c = _ctrl;
+    if (c == null) {
+      _start();
+      return;
+    }
+    if (c.value.isPlaying) {
+      c.pause();
+      setState(() => _behind = true);
+    } else {
+      c.play();
+    }
+    _show();
+  }
+
+  // ------------------------------------------------------------ Contrôles
+  bool get _canAutoHide => !_ch.isRadio && _error == null && !_connecting && (_ctrl?.value.isPlaying ?? false);
+
+  void _scheduleHide() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || !_canAutoHide) return;
+      setState(() => _overlay = false);
+      _root.requestFocus();
+    });
+  }
+
+  void _show({bool focusPlay = true}) {
+    if (!_overlay) {
+      setState(() => _overlay = true);
+      if (focusPlay) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _play.requestFocus();
+        });
+      }
+    }
+    _scheduleHide();
+  }
+
+  void _hide() {
+    _hideTimer?.cancel();
+    setState(() => _overlay = false);
+    _root.requestFocus();
+  }
+
+  bool _globalKey(KeyEvent e) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true || e is! KeyDownEvent) return false;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.mediaPlayPause ||
+        k == LogicalKeyboardKey.mediaPlay ||
+        k == LogicalKeyboardKey.mediaPause) {
+      _togglePlay();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.channelUp) {
+      _zap(1);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.channelDown) {
+      _zap(-1);
+      return true;
+    }
+    if (_overlay) _scheduleHide();
+    return false;
+  }
+
+  /// Touches reçues quand les contrôles sont masqués (focus sur la racine).
+  KeyEventResult _onRootKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.goBack || k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.browserBack) {
+      return KeyEventResult.ignored;
+    }
+    if (_overlay) return KeyEventResult.ignored;
+    if (k == LogicalKeyboardKey.arrowUp) {
+      _zap(-1);
+    } else if (k == LogicalKeyboardKey.arrowDown) {
+      _zap(1);
+    } else {
+      _show();
+    }
+    return KeyEventResult.handled;
+  }
+
+  // ------------------------------------------------------------ UI
+  @override
+  Widget build(BuildContext context) {
+    final c = _ctrl;
+    final ready = c != null && c.value.isInitialized;
+    final radio = _ch.isRadio;
+    final showOverlay = _overlay || radio || _error != null;
+    final slot = _ch.now?.current;
+    final next = _ch.now?.next;
+
+    return PopScope(
+      // Retour : masque d'abord les contrôles (vidéo), puis quitte.
+      canPop: !(_overlay && !radio && _error == null),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _hide();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Focus(
+          focusNode: _root,
+          onKeyEvent: _onRootKey,
+          child: Stack(fit: StackFit.expand, children: [
+            // Image : vidéo, ou visuel pour la radio / pendant la connexion.
+            if (ready && !radio)
+              Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)))
+            else
+              _Backdrop(channel: _ch, radio: radio),
+            // Voile sous les contrôles
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: showOverlay ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xB3000000), Color(0x40000000), Color(0xF0000000)],
+                      stops: [0, .4, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Indicateur de connexion (même contrôles masqués)
+            if (_connecting && _error == null)
+              const Center(
+                child: SizedBox(
+                  width: 150,
+                  height: 150,
+                  child: CircularProgressIndicator(color: AppColors.focus, strokeWidth: 3),
+                ),
+              ),
+            ExcludeFocus(
+              excluding: !showOverlay,
+              child: AnimatedOpacity(
+                opacity: showOverlay ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                child: Stack(children: [
+                  // Retour
+                  Positioned(
+                      left: 96,
+                      top: 54,
+                      child: _BackButton(label: widget.backLabel, onSelect: () => Navigator.of(context).maybePop())),
+                  // Statut
+                  Positioned(right: 96, top: 62, child: _StatusBadge(behind: _behind, connecting: _connecting)),
+                  // Commandes centrales / erreur
+                  Center(child: _error != null ? _errorBox() : _controls(ready && c.value.isPlaying)),
+                  // Infos programme
+                  Positioned(
+                      left: 96, right: 96, bottom: 216, child: _ProgramInfo(channel: _ch, slot: slot, next: next)),
+                  // Barre des chaînes
+                  Positioned(left: 0, right: 0, bottom: 34, child: _channelStrip()),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _controls(bool playing) => RowFocusTrap(
+        remember: false,
+        preferred: _play,
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+          _RoundControl(
+            icon: Icons.skip_previous_rounded,
+            label: 'Chaîne préc.',
+            onSelect: () => _zap(-1),
+            enabled: _list.length > 1,
+          ),
+          const SizedBox(width: 56),
+          TvFocusable(
+            focusNode: _play,
+            autofocus: true,
+            reveal: false,
+            onSelect: _togglePlay,
+            builder: (_, f) => AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: 114,
+              height: 114,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: f ? const Color(0x33FFFFFF) : Colors.transparent,
+                border: Border.all(color: f ? AppColors.focus : Colors.white54, width: 2),
+              ),
+              child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 76),
+            ),
+          ),
+          const SizedBox(width: 56),
+          _RoundControl(
+            icon: Icons.skip_next_rounded,
+            label: 'Chaîne suiv.',
+            onSelect: () => _zap(1),
+            enabled: _list.length > 1,
+          ),
+          if (_behind) ...[
+            const SizedBox(width: 56),
+            _RoundControl(icon: Icons.fiber_manual_record, label: 'Revenir au direct', onSelect: _start, red: true),
+          ],
+        ]),
+      );
+
+  Widget _errorBox() => Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.portable_wifi_off_rounded, size: 64, color: AppColors.textMuted),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: 900,
+          child: Text(_error!,
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, color: AppColors.textDim)),
+        ),
+        const SizedBox(height: 28),
+        PillButton(
+          label: 'RÉESSAYER',
+          icon: Icons.refresh_rounded,
+          focusNode: _play,
+          autofocus: true,
+          onSelect: () {
+            _retries = 0;
+            _start();
+          },
+        ),
+      ]);
+
+  Widget _channelStrip() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 96, bottom: 12),
+          child: Text(
+            _ch.isRadio ? 'Radios  ·  ↑ ↓ pour changer de station' : 'Chaînes  ·  ↑ ↓ pour changer de chaîne',
+            style: const TextStyle(fontSize: 20, color: AppColors.textDim),
+          ),
+        ),
+        HRow(
+          height: 124,
+          spacing: 16,
+          padding: const EdgeInsets.symmetric(horizontal: 96),
+          preferred: _chipNode(_ch.slug),
+          children: [
+            for (var i = 0; i < _list.length; i++)
+              _ChannelChip(
+                channel: _list[i],
+                current: i == _index,
+                focusNode: _chipNode(_list[i].slug),
+                onSelect: () => _select(_list[i]),
+              ),
+          ],
+        ),
+      ]);
+}
+
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.channel, required this.radio});
+  final Channel channel;
+  final bool radio;
+
+  @override
+  Widget build(BuildContext context) {
+    final poster = channel.now?.current?.showPoster;
+    if (radio) {
+      return AppBackground(
+        child: Align(
+          alignment: const Alignment(0, -.45),
+          child: SizedBox(
+            width: 340,
+            height: 240,
+            child: NetImage(poster ?? channel.logo,
+                asset: poster == null ? channel.assetLogo : null,
+                fit: BoxFit.contain,
+                placeholder: const SizedBox.shrink()),
+          ),
+        ),
+      );
+    }
+    return Opacity(
+      opacity: .45,
+      child: NetImage(poster, placeholder: const ColoredBox(color: Colors.black)),
+    );
+  }
+}
+
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.label, required this.onSelect});
+  final String label;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) => TvFocusable(
+        onSelect: onSelect,
+        reveal: false,
+        builder: (_, f) => Row(children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: f ? Colors.white : const Color(0xFF14382A),
+              border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
+            ),
+            child: Icon(Icons.arrow_back_rounded, size: 30, color: f ? Colors.black : AppColors.text),
+          ),
+          const SizedBox(width: 24),
+          Text(label, style: const TextStyle(fontSize: 27)),
+        ]),
+      );
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.behind, required this.connecting});
+  final bool behind;
+  final bool connecting;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = connecting ? 'CONNEXION…' : (behind ? 'EN DIFFÉRÉ' : 'DIRECT');
+    final color = behind || connecting ? AppColors.textDim : AppColors.accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(color: const Color(0xCC1C2A23), borderRadius: BorderRadius.circular(4)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.circle, size: 16, color: color),
+        const SizedBox(width: 14),
+        Text(label, style: TextStyle(fontSize: 24, color: color)),
+      ]),
+    );
+  }
+}
+
+class _RoundControl extends StatelessWidget {
+  const _RoundControl({
+    required this.icon,
+    required this.label,
+    required this.onSelect,
+    this.enabled = true,
+    this.red = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onSelect;
+  final bool enabled;
+  final bool red;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: enabled ? 1 : .35,
+        child: TvFocusable(
+          onSelect: enabled ? onSelect : null,
+          reveal: false,
+          builder: (_, f) => SizedBox(
+            width: 120,
+            height: 72,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: f ? const Color(0x33FFFFFF) : Colors.transparent,
+                  border: Border.all(color: f ? AppColors.focus : Colors.white, width: 2),
+                ),
+                child: Icon(icon, size: red ? 26 : 40, color: red ? AppColors.accent : Colors.white),
+              ),
+              Positioned(
+                top: 86,
+                child: Text(label,
+                    style: TextStyle(fontSize: 20, color: f ? AppColors.text : AppColors.textDim), softWrap: false),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _ProgramInfo extends StatelessWidget {
+  const _ProgramInfo({required this.channel, this.slot, this.next});
+  final Channel channel;
+  final ScheduleSlot? slot;
+  final ScheduleSlot? next;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final s = slot;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        if (channel.logo != null || channel.assetLogo != null) ...[
+          SizedBox(
+            height: 46,
+            width: 150,
+            child: NetImage(channel.logo,
+                asset: channel.assetLogo,
+                fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+                placeholder: const SizedBox.shrink()),
+          ),
+          const SizedBox(width: 20),
+        ],
+        Text(channel.name.toUpperCase(), style: const TextStyle(fontSize: 24, color: AppColors.accent)),
+        if (channel.frequency != null) ...[
+          const SizedBox(width: 16),
+          Text('· ${channel.frequency}', style: const TextStyle(fontSize: 24, color: AppColors.textDim)),
+        ],
+      ]),
+      const SizedBox(height: 14),
+      Text(s?.showTitle ?? channel.name,
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 60, height: 1.1)),
+      const SizedBox(height: 14),
+      Text(
+        [
+          if (s != null) '${s.startLabel} – ${s.endLabel}',
+          if (next != null) 'À suivre : ${next!.startLabel} ${next!.showTitle}',
+        ].join('    ·    '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 26, color: AppColors.textDim),
+      ),
+      if (s != null) ...[
+        const SizedBox(height: 18),
+        Row(children: [
+          Text(s.startLabel, style: const TextStyle(fontSize: 20, color: AppColors.textDim)),
+          const SizedBox(width: 18),
+          Expanded(child: ThinProgress(s.progressAt(now), height: 5)),
+          const SizedBox(width: 18),
+          Text(s.endLabel, style: const TextStyle(fontSize: 20, color: AppColors.textDim)),
+        ]),
+      ],
+    ]);
+  }
+}
+
+class _ChannelChip extends StatelessWidget {
+  const _ChannelChip({required this.channel, required this.current, required this.focusNode, required this.onSelect});
+  final Channel channel;
+  final bool current;
+  final FocusNode focusNode;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final slot = channel.now?.current;
+    return TvFocusable(
+      focusNode: focusNode,
+      onSelect: onSelect,
+      builder: (_, f) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 260,
+        height: 120,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: f ? const Color(0xE61A3125) : const Color(0xCC13241B),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: SizedBox(
+                height: 38,
+                child: NetImage(channel.logo,
+                    asset: channel.assetLogo,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerLeft,
+                    placeholder: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(channel.name,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18)),
+                    )),
+              ),
+            ),
+            if (current)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(3)),
+                child: const Text('EN COURS', style: TextStyle(fontSize: 13)),
+              ),
+          ]),
+          const Spacer(),
+          Text(slot?.showTitle ?? (channel.isRadio ? 'Radio en direct' : 'En direct'),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19)),
+          const SizedBox(height: 8),
+          ThinProgress(slot?.progressAt(DateTime.now()) ?? 0, height: 3),
+        ]),
+      ),
+    );
+  }
+}

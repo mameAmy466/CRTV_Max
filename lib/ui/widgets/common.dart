@@ -180,6 +180,7 @@ class HRow extends StatefulWidget {
     this.spacing = 30,
     this.padding,
     this.trapLeftEdge = true,
+    this.preferred,
   });
   final List<Widget> children;
   final double height;
@@ -188,6 +189,9 @@ class HRow extends StatefulWidget {
 
   /// false : ← sur le premier élément laisse le focus sortir à gauche (ex. Guide TV).
   final bool trapLeftEdge;
+
+  /// Élément qui reçoit le focus quand on entre dans la rangée (sinon le dernier visité).
+  final FocusNode? preferred;
 
   @override
   State<HRow> createState() => _HRowState();
@@ -198,6 +202,7 @@ class _HRowState extends State<HRow> {
   Widget build(BuildContext context) {
     return RowFocusTrap(
       trapLeft: widget.trapLeftEdge,
+      preferred: widget.preferred,
       child: SizedBox(
         height: widget.height,
         child: SingleChildScrollView(
