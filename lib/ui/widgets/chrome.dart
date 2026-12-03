@@ -119,10 +119,10 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Color> tint = focused
-        ? const [Color(0x52FFFFFF), Color(0x38FFFFFF)]
+        ? const [Color(0x30FFFFFF), Color(0x1EFFFFFF)]
         : selected
-            ? const [Color(0x40FFFFFF), Color(0x26FFFFFF)]
-            : const [Color(0x24FFFFFF), Color(0x0FFFFFFF)];
+            ? const [Color(0x1CFFFFFF), Color(0x10FFFFFF)]
+            : const [Color(0x0DFFFFFF), Color(0x05FFFFFF)];
     final glass = ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
@@ -151,7 +151,7 @@ class _Glass extends StatelessWidget {
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 150),
           opacity: focused ? 1 : 0,
-          child: Container(height: 3, color: AppColors.accent),
+          child: Container(height: 2, color: AppColors.accent),
         ),
       ),
     ]);
