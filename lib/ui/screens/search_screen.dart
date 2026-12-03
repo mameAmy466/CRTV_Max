@@ -96,7 +96,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     return TabBody(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(96, 20, 96, 100),
+        padding: const EdgeInsets.fromLTRB(96, 10, 96, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Que souhaitez-vous regarder ?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
           const SizedBox(height: 36),
@@ -121,34 +121,42 @@ class _SearchScreenState extends State<SearchScreen> {
               const SizedBox(width: 100),
             ]),
           ),
-          const SizedBox(height: 50),
+          const SizedBox(height: 36),
           Expanded(
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Le clavier se réduit si la hauteur disponible manque (jamais de débordement).
               SizedBox(
                 width: 590,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Saisir votre recherche', style: TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
-                  const SizedBox(height: 28),
-                  Wrap(spacing: 12, runSpacing: 12, children: [
-                    for (var i = 0; i < _keys.length; i++)
-                      _Key(
-                          label: _keys[i],
-                          width: 88,
-                          autofocus: i == 0,
-                          onSelect: () => _set(_q + _keys[i].toLowerCase())),
-                  ]),
-                  const SizedBox(height: 32),
-                  Row(children: [
-                    _Key(label: 'Espace', width: 288, alignLeft: true, onSelect: () => _set('$_q ')),
-                    const SizedBox(width: 12),
-                    _Key(
-                      label: 'Effacer',
-                      icon: Icons.backspace_outlined,
-                      width: 288,
-                      onSelect: () => _set(_q.isEmpty ? '' : _q.substring(0, _q.length - 1)),
-                    ),
-                  ]),
-                ]),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 590,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Saisir votre recherche', style: TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
+                      const SizedBox(height: 28),
+                      Wrap(spacing: 12, runSpacing: 12, children: [
+                        for (var i = 0; i < _keys.length; i++)
+                          _Key(
+                              label: _keys[i],
+                              width: 88,
+                              autofocus: i == 0,
+                              onSelect: () => _set(_q + _keys[i].toLowerCase())),
+                      ]),
+                      const SizedBox(height: 32),
+                      Row(children: [
+                        _Key(label: 'Espace', width: 288, alignLeft: true, onSelect: () => _set('$_q ')),
+                        const SizedBox(width: 12),
+                        _Key(
+                          label: 'Effacer',
+                          icon: Icons.backspace_outlined,
+                          width: 288,
+                          onSelect: () => _set(_q.isEmpty ? '' : _q.substring(0, _q.length - 1)),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ),
               ),
               const SizedBox(width: 130),
               Expanded(child: _resultsView()),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../api/tve_api.dart';
@@ -200,28 +202,52 @@ class HRow extends StatefulWidget {
 class _HRowState extends State<HRow> {
   @override
   Widget build(BuildContext context) {
+    final padding = widget.padding ?? const EdgeInsets.symmetric(horizontal: Design.gutter);
     return RowFocusTrap(
       trapLeft: widget.trapLeftEdge,
       preferred: widget.preferred,
       child: SizedBox(
         height: widget.height,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: Design.gutter),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < widget.children.length; i++) ...[
-                if (i > 0) SizedBox(width: widget.spacing),
-                widget.children[i],
-              ],
-            ],
+        // Les cartes qui défilent vers la gauche disparaissent à la marge (pas de débordement) ;
+        // en haut, en bas et à droite, le focus agrandi et la carte suivante restent visibles.
+        child: ClipRect(
+          clipper: _LeadingEdgeClipper(padding.left - 14),
+          child: RowRevealStart(
+            leading: padding.left,
+            // Marge de fin élargie : la dernière carte peut elle aussi se caler à gauche,
+            // sans laisser de carte coupée à la marge.
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: padding.copyWith(right: math.max(padding.right, box.maxWidth - padding.left - 140)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < widget.children.length; i++) ...[
+                      if (i > 0) SizedBox(width: widget.spacing),
+                      widget.children[i],
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _LeadingEdgeClipper extends CustomClipper<Rect> {
+  _LeadingEdgeClipper(this.left);
+  final double left;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(math.max(0, left), -400, size.width + 400, size.height + 400);
+
+  @override
+  bool shouldReclip(_LeadingEdgeClipper old) => old.left != left;
 }
 
 /// FutureBuilder avec états chargement / erreur / vide homogènes.

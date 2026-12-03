@@ -36,14 +36,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return TabBody(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(96, 20, 96, 110),
+        padding: const EdgeInsets.fromLTRB(96, 10, 96, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Votre expérience ${AppData.group?.appName ?? 'CRTV'}',
               style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
           const SizedBox(height: 14),
           const Text('Personnalisez la lecture sur votre téléviseur.',
               style: TextStyle(fontSize: 28, color: AppColors.textDim)),
-          const SizedBox(height: 50),
+          const SizedBox(height: 40),
           Expanded(
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
@@ -63,11 +63,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   const Spacer(),
+                  const SizedBox(height: 12),
                   Text('${AppData.group?.appName ?? 'CRTV'} · TV',
                       style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 14),
                   const Text('Vos contenus, à votre rythme.', style: TextStyle(fontSize: 25, color: AppColors.textDim)),
-                  const SizedBox(height: 30),
                 ]),
               ),
               const SizedBox(width: 48),

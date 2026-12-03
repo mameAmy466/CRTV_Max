@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 /// Marque une zone (une section de l'accueil par ex.) à faire défiler en haut de l'écran
@@ -19,6 +20,17 @@ class RevealScope extends StatefulWidget {
 class RevealScopeState extends State<RevealScope> {
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Posée au-dessus du Scrollable horizontal d'une rangée ([HRow]) : quand l'élément
+/// ciblé n'est pas entièrement visible, la rangée défile pour l'aligner sur la marge
+/// gauche ([leading]) ; les éléments précédents sortent de l'écran et les suivants apparaissent.
+class RowRevealStart extends InheritedWidget {
+  const RowRevealStart({super.key, required this.leading, required super.child});
+  final double leading;
+
+  @override
+  bool updateShouldNotify(RowRevealStart old) => old.leading != leading;
 }
 
 /// Élément sélectionnable à la télécommande (D-pad + OK), à la souris ou au toucher.
@@ -61,13 +73,18 @@ class _TvFocusableState extends State<TvFocusable> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
         // Seconde passe une fois l'animation d'agrandissement terminée (cartes « directs »).
         Future.delayed(const Duration(milliseconds: 260), () {
-          if (mounted && _focused) _reveal();
+          if (mounted && _focused) _reveal(second: true);
         });
       }
     }
   }
 
-  void _reveal() {
+  /// Vrai si la première passe a calé l'élément sur la marge gauche de sa rangée :
+  /// la seconde passe le recale (les cartes voisines ont fini de changer de taille).
+  bool _alignedInRow = false;
+
+  void _reveal({bool second = false}) {
+    if (!second) _alignedInRow = false;
     if (!mounted) return;
     final target = context.findRenderObject();
     if (target == null || !target.attached) return;
@@ -83,8 +100,11 @@ class _TvFocusableState extends State<TvFocusable> {
       final scopeRo = scope?.context.findRenderObject();
       final scopeInside =
           scope != null && scopeRo != null && scope.context.findAncestorStateOfType<ScrollableState>() == s;
+      final rowStart = axis == Axis.horizontal ? s.context.getInheritedWidgetOfExactType<RowRevealStart>() : null;
       if (axis == Axis.vertical && scopeInside) {
         pos.ensureVisible(scopeRo, alignment: scope.widget.alignment, duration: duration, curve: curve);
+      } else if (rowStart != null && target is RenderBox) {
+        _revealInRow(target, pos, rowStart.leading, duration, curve, force: second && _alignedInRow);
       } else {
         pos.ensureVisible(target,
             duration: duration, curve: curve, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
@@ -94,6 +114,23 @@ class _TvFocusableState extends State<TvFocusable> {
       ctx = s.context;
       s = Scrollable.maybeOf(ctx);
     }
+  }
+
+  /// Rangée horizontale : si l'élément dépasse à droite ou à gauche, il est aligné
+  /// sur la marge gauche (les précédents se cachent, les suivants s'affichent).
+  void _revealInRow(RenderBox target, ScrollPosition pos, double leading, Duration duration, Curve curve,
+      {bool force = false}) {
+    final viewport = RenderAbstractViewport.maybeOf(target);
+    if (viewport == null) return;
+    final start = viewport.getOffsetToReveal(target, 0).offset; // offset qui place l'élément à x = 0
+    final left = start - pos.pixels;
+    final right = left + target.size.width;
+    final width = pos.viewportDimension;
+    if (!force && left >= leading - 1 && right <= width - leading + 1) return;
+    _alignedInRow = true;
+    final to = (start - leading).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((to - pos.pixels).abs() < 1) return;
+    pos.animateTo(to, duration: duration, curve: curve);
   }
 
   @override
