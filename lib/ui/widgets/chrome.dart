@@ -119,10 +119,10 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Color> tint = focused
-        ? const [Color(0x30FFFFFF), Color(0x1EFFFFFF)]
+        ? const [Color(0x22FFFFFF), Color(0x14FFFFFF)]
         : selected
-            ? const [Color(0x1CFFFFFF), Color(0x10FFFFFF)]
-            : const [Color(0x0DFFFFFF), Color(0x05FFFFFF)];
+            ? const [Color(0x10FFFFFF), Color(0x08FFFFFF)]
+            : const [Color(0x06FFFFFF), Color(0x02FFFFFF)];
     final glass = ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
