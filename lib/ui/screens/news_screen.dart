@@ -25,7 +25,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
   @override
   Widget build(BuildContext context) {
     return TabBody(
-      child: SingleChildScrollView(
+      child: SectionScroll(
         padding: const EdgeInsets.only(top: 14, bottom: 130),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FutureBuilder<List<NewsCategory>>(

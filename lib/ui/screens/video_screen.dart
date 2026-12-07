@@ -64,7 +64,7 @@ class _VideoScreenState extends State<VideoScreen> {
     final r = _resume;
     return SubPage(
       okLabel: 'Lire le programme',
-      child: SingleChildScrollView(
+      child: SectionScroll(
         padding: const EdgeInsets.fromLTRB(0, 70, 0, 120),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           RevealScope(

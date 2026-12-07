@@ -51,7 +51,7 @@ class _ShowBody extends StatelessWidget {
           child: Opacity(opacity: .55, child: NetImage(show.landscapeImage)),
         ),
       ),
-      SingleChildScrollView(
+      SectionScroll(
         padding: const EdgeInsets.fromLTRB(0, 90, 0, 140),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(

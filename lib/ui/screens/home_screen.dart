@@ -79,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           TabBody(
             top: 130,
-            child: SingleChildScrollView(
+            child: SectionScroll(
               controller: _scroll,
               padding: const EdgeInsets.only(top: 20, bottom: 140),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

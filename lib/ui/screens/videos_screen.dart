@@ -39,7 +39,7 @@ class _VideosScreenState extends State<VideosScreen> {
         future: _cats,
         builder: (context, snap) {
           final cats = snap.data ?? const <Category>[];
-          return SingleChildScrollView(
+          return SectionScroll(
             padding: const EdgeInsets.only(top: 10, bottom: 130),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               RevealScope(
@@ -222,9 +222,21 @@ class _Grid extends StatelessWidget {
           load: () => api.videos(category: category.slug, limit: 48),
           isEmpty: (p) => p.items.isEmpty,
           empty: const EmptyPanel('Aucune vidéo dans cette catégorie.'),
-          builder: (context, p) => Wrap(spacing: 24, runSpacing: 24, children: [
-            for (final v in p.items)
-              LandscapeCard(width: 405, title: v.title, image: v.thumbnail, onSelect: () => onOpen(v)),
+          // Une rangée de 4 par section : chaque rangée se cale en haut en descendant.
+          builder: (context, p) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var start = 0; start < p.items.length; start += 4)
+              RevealScope(
+                alignment: .02,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final v in p.items.skip(start).take(4)) ...[
+                      if (v != p.items[start]) const SizedBox(width: 24),
+                      LandscapeCard(width: 405, title: v.title, image: v.thumbnail, onSelect: () => onOpen(v)),
+                    ],
+                  ]),
+                ),
+              ),
           ]),
         ),
       );

@@ -258,6 +258,28 @@ class _LeadingEdgeClipper extends CustomClipper<Rect> {
   bool shouldReclip(_LeadingEdgeClipper old) => old.left != left;
 }
 
+/// Page défilante section par section : une marge de fin suffisante permet à chaque
+/// section (y compris les dernières) de venir se caler en haut de l'écran.
+class SectionScroll extends StatelessWidget {
+  const SectionScroll(
+      {super.key, required this.child, this.padding = EdgeInsets.zero, this.controller, this.lastMin = 320});
+  final Widget child;
+  final EdgeInsets padding;
+  final ScrollController? controller;
+
+  /// Hauteur minimale supposée de la dernière section.
+  final double lastMin;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          controller: controller,
+          padding: padding.copyWith(bottom: math.max(padding.bottom, box.maxHeight - lastMin)),
+          child: child,
+        ),
+      );
+}
+
 /// FutureBuilder avec états chargement / erreur / vide homogènes.
 class AsyncView<T> extends StatefulWidget {
   const AsyncView({

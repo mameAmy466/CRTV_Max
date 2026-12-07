@@ -83,7 +83,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
           final (channels, audios) = snap.data!;
           final playing = _player.playing;
-          return SingleChildScrollView(
+          return SectionScroll(
             padding: const EdgeInsets.only(top: 6, bottom: 130),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               RevealScope(
