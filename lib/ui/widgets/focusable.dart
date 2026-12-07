@@ -105,7 +105,7 @@ class _TvFocusableState extends State<TvFocusable> {
           scope != null && scopeRo != null && scope.context.findAncestorStateOfType<ScrollableState>() == s;
       final rowStart = axis == Axis.horizontal ? s.context.getInheritedWidgetOfExactType<RowRevealStart>() : null;
       if (axis == Axis.vertical && scopeInside) {
-        pos.ensureVisible(scopeRo, alignment: scope.widget.alignment, duration: duration, curve: curve);
+        _revealPage(scopeRo, target, pos, scope.widget.alignment, duration, curve);
       } else if (rowStart != null && rowStart.enabled && target is RenderBox) {
         _revealInRow(target, pos, rowStart.leading, duration, curve, force: second && _alignedInRow);
       } else {
@@ -117,6 +117,37 @@ class _TvFocusableState extends State<TvFocusable> {
       ctx = s.context;
       s = Scrollable.maybeOf(ctx);
     }
+  }
+
+  /// Défilement vertical « écran par écran » : tant que la section est entièrement visible,
+  /// la page ne bouge pas. Sinon, en descendant la section passe en haut de l'écran
+  /// (écran suivant) ; en remontant, elle se cale en bas (écran précédent).
+  void _revealPage(
+      RenderObject section, RenderObject target, ScrollPosition pos, double alignment, Duration duration, Curve curve) {
+    final viewport = RenderAbstractViewport.maybeOf(section);
+    if (viewport == null || section is! RenderBox) {
+      pos.ensureVisible(section, alignment: alignment, duration: duration, curve: curve);
+      return;
+    }
+    final atTop = viewport.getOffsetToReveal(section, 0).offset;
+    final top = atTop - pos.pixels;
+    final bottom = top + section.size.height;
+    final height = pos.viewportDimension;
+    // Section visible (sa marge basse peut dépasser) et élément ciblé entier à l'écran : on ne bouge pas.
+    if (top >= -1 && bottom <= height + 1) return;
+    if (top >= -1 && target is RenderBox) {
+      final tTop = viewport.getOffsetToReveal(target, 0).offset - pos.pixels;
+      if (tTop + target.size.height <= height + 12) return;
+    }
+    final double to;
+    if (top < 0 && section.size.height <= height) {
+      to = viewport.getOffsetToReveal(section, 1).offset; // section en bas de l'écran
+    } else {
+      to = viewport.getOffsetToReveal(section, alignment).offset; // section en haut de l'écran
+    }
+    final clamped = to.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((clamped - pos.pixels).abs() < 1) return;
+    pos.animateTo(clamped, duration: duration, curve: curve);
   }
 
   /// Rangée horizontale : si l'élément dépasse à droite ou à gauche, il est aligné

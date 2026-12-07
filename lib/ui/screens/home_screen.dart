@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
             top: 130,
             child: SectionScroll(
               controller: _scroll,
-              padding: const EdgeInsets.only(top: 20, bottom: 140),
+              padding: const EdgeInsets.only(top: 10, bottom: 140),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (snap.hasError && channels.isEmpty)
                   ErrorPanel(
@@ -91,7 +91,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (featured != null) RevealScope(child: _Hero(channel: featured)),
                 if (channels.isNotEmpty)
                   RevealScope(
+                    // Premier écran : le direct à la une et « Les directs TV » tiennent ensemble.
                     child: _Section(
+                      top: 22,
                       title: 'Les directs TV',
                       child: HRow(
                         height: 250,
@@ -124,14 +126,15 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.subtitle});
+  const _Section({required this.title, required this.child, this.subtitle, this.top = 50});
   final String title;
+  final double top;
   final String? subtitle;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 50),
+        padding: EdgeInsets.only(top: top),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Design.gutter + 13),
