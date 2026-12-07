@@ -214,17 +214,17 @@ class _TopNavState extends State<TopNav> {
             onKeyEvent: _railKey,
             onFocusChange: (f) => setState(() => _open = f),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               child: BackdropFilter(
                 filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  width: _open ? 330 : 92,
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                  width: _open ? 260 : 80,
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: _open ? const Color(0xE60B1510) : const Color(0x8C0B1510),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0x14FFFFFF)),
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -235,7 +235,7 @@ class _TopNavState extends State<TopNav> {
                           selected: t == w.current,
                           onSelect: () => w.onTab(t),
                           focusNode: w.tabNodes[t]),
-                      if (t != mainTabs.last) const SizedBox(height: 6),
+                      if (t != mainTabs.last) const SizedBox(height: 4),
                     ],
                   ]),
                 ),
@@ -354,14 +354,14 @@ class _RailItem extends StatelessWidget {
           final color = f ? AppColors.text : (selected ? AppColors.focus : AppColors.textMuted);
           return AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            height: 72,
+            height: 62,
             decoration: BoxDecoration(
               color: f ? const Color(0x2EFFFFFF) : (selected && !open ? const Color(0x14FFFFFF) : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Stack(children: [
+            child: Stack(alignment: Alignment.centerLeft, children: [
               Row(children: [
-                SizedBox(width: 70, child: Icon(tab.icon, size: 38, color: color)),
+                SizedBox(width: 62, child: Icon(tab.icon, size: 32, color: color)),
                 Expanded(
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 160),
@@ -371,7 +371,7 @@ class _RailItem extends StatelessWidget {
                         softWrap: false,
                         overflow: TextOverflow.clip,
                         style: TextStyle(
-                          fontSize: 27,
+                          fontSize: 24,
                           fontWeight: selected || f ? FontWeight.w600 : FontWeight.w400,
                           color: color,
                         )),
@@ -381,13 +381,13 @@ class _RailItem extends StatelessWidget {
               // Repère de l'onglet ouvert
               Positioned(
                 left: 0,
-                top: 20,
-                bottom: 20,
+                top: 17,
+                bottom: 17,
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 160),
                   opacity: selected ? 1 : 0,
                   child: Container(
-                    width: 4,
+                    width: 3,
                     decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
