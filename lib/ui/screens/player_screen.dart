@@ -142,9 +142,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _show() {
     if (!_overlay) {
       setState(() => _overlay = true);
-      _playFocus.requestFocus();
+      _focusPlay();
     }
     _scheduleHide();
+  }
+
+  /// Rend le focus au bouton Lecture une fois les contrôles réaffichés
+  /// (ils ne sont focalisables qu'après la reconstruction).
+  void _focusPlay() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_overlay) return;
+      _playFocus.requestFocus();
+      Future.delayed(const Duration(milliseconds: 120), () {
+        if (mounted && _overlay && !_playFocus.hasFocus && FocusManager.instance.primaryFocus == _rootFocus) {
+          _playFocus.requestFocus();
+        }
+      });
+    });
   }
 
   bool _globalKey(KeyEvent e) {
@@ -177,6 +191,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (!_overlay) {
       _show();
+      return KeyEventResult.handled;
+    }
+    // Contrôles affichés mais focus resté sur la racine : on le rend au bouton Lecture.
+    if (FocusManager.instance.primaryFocus == _rootFocus) {
+      _playFocus.requestFocus();
+      _scheduleHide();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;

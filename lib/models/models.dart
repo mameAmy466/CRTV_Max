@@ -2,6 +2,7 @@
 // Le parsing est volontairement tolérant : tout champ absent ou null est accepté.
 
 import '../ui/logos.dart';
+import '../utils/format.dart' show htmlToText;
 
 typedef Json = Map<String, dynamic>;
 
@@ -461,6 +462,50 @@ class News {
       );
 }
 
+/// Article du site d'actualités de la CRTV (WordPress, `wp/v2/posts?_embed`).
+News newsFromWordPress(Json j) {
+  final embedded = _m(j['_embedded']);
+  // Image à la une : taille moyenne/grande de préférence (plus légère que l'original).
+  String? image;
+  final media = _l(embedded['wp:featuredmedia']);
+  if (media.isNotEmpty) {
+    final sizes = _m(_m(media.first['media_details'])['sizes']);
+    for (final k in const ['medium_large', 'large', 'full']) {
+      image ??= _s(_m(sizes[k])['source_url']);
+    }
+    image ??= _s(media.first['source_url']);
+  }
+  image ??= _s(j['jetpack_featured_media_url']);
+  final og = _l(_m(j['yoast_head_json'])['og_image']);
+  if (og.isNotEmpty) image ??= _s(og.first['url']);
+
+  final categories = <Ref>[];
+  final terms = embedded['wp:term'];
+  if (terms is List) {
+    for (final group in terms) {
+      for (final t in _l(group)) {
+        if (t['taxonomy'] != 'category') continue;
+        final name = htmlToText(_s(t['name']));
+        if (name.isEmpty || _s(t['slug']) == 'uncategorized' || _s(t['slug']) == 'non-classe') continue;
+        categories.add(Ref(slug: '${t['id']}', name: name));
+      }
+    }
+  }
+
+  final dateGmt = _s(j['date_gmt']);
+  final excerpt =
+      htmlToText(_s(_m(j['excerpt'])['rendered'])).replaceAll(RegExp(r'\s*\[(…|&hellip;|\.\.\.)\]\s*$'), '…');
+  return News(
+    slug: _s(j['slug']) ?? '${j['id']}',
+    title: htmlToText(_s(_m(j['title'])['rendered'])),
+    excerpt: excerpt.isEmpty ? null : excerpt,
+    content: _s(_m(j['content'])['rendered']),
+    publishedAt: dateGmt != null ? DateTime.tryParse('${dateGmt}Z') : _d(j['date']),
+    image: image,
+    categories: categories,
+  );
+}
+
 class NewsCategory {
   final String slug;
   final String name;
@@ -469,6 +514,10 @@ class NewsCategory {
 
   factory NewsCategory.fromJson(Json j) =>
       NewsCategory(_s(j['slug']) ?? '', _s(j['name']) ?? '', _i(j['posts_count']) ?? 0);
+
+  /// Catégorie WordPress : l'identifiant numérique sert de clé de filtre.
+  factory NewsCategory.fromWordPress(Json j) =>
+      NewsCategory('${j['id']}', htmlToText(_s(j['name'])), _i(j['count']) ?? 0);
 }
 
 class Category {

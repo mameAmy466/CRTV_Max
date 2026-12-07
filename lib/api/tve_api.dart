@@ -70,8 +70,10 @@ class TveApi {
     return Uri.parse('$baseUrl/groups/$group$path').replace(queryParameters: params.isEmpty ? null : params);
   }
 
-  Future<dynamic> _get(String path, {Map<String, Object?> query = const {}, bool cache = true}) async {
-    final uri = _uri(path, query);
+  Future<dynamic> _get(String path, {Map<String, Object?> query = const {}, bool cache = true}) =>
+      _getUri(_uri(path, query), cache: cache);
+
+  Future<dynamic> _getUri(Uri uri, {bool cache = true}) async {
     final key = uri.toString();
     if (cache) {
       final hit = _cache[key];
@@ -225,13 +227,53 @@ class TveApi {
       _page('/audios', Audio.fromJson, {'show': show, 'channel': channel, 'limit': limit, 'cursor': cursor});
 
   // --------------------------------------------------------- Actualités
-  Future<Paged<News>> news({String? category, int limit = 20, String? cursor}) =>
-      _page('/news', News.fromJson, {'category': category, 'limit': limit, 'cursor': cursor});
+  // Source : site WordPress de la CRTV (AppConfig.newsBaseUrl), pas l'API TVE.
+  // `category` = identifiant WordPress de la catégorie ; `cursor` = numéro de page.
 
-  Future<News> newsItem(String slug) => _item('/news/$slug', News.fromJson);
+  Uri _wp(String path, Map<String, Object?> query) {
+    final params = <String, String>{};
+    query.forEach((k, v) {
+      if (v != null && '$v'.isNotEmpty) params[k] = '$v';
+    });
+    return Uri.parse('${AppConfig.newsBaseUrl}$path').replace(queryParameters: params);
+  }
 
-  Future<List<NewsCategory>> newsCategories() async =>
-      (await _page('/news-categories', NewsCategory.fromJson, {'limit': 100})).items;
+  Future<Paged<News>> news({String? category, int limit = 20, String? cursor}) async {
+    final page = int.tryParse(cursor ?? '') ?? 1;
+    final body = await _getUri(_wp('/posts', {
+      'per_page': limit.clamp(1, 100),
+      'page': page,
+      'categories': category,
+      '_embed': 'wp:featuredmedia,wp:term',
+    }));
+    final items = body is List
+        ? body.whereType<Map>().map((e) => newsFromWordPress(e.cast<String, dynamic>())).toList()
+        : <News>[];
+    return Paged(items, items.length >= limit ? '${page + 1}' : null);
+  }
+
+  Future<News> newsItem(String slug) async {
+    final body = await _getUri(_wp('/posts', {'slug': slug, '_embed': 'wp:featuredmedia,wp:term'}));
+    if (body is List && body.isNotEmpty && body.first is Map) {
+      return newsFromWordPress((body.first as Map).cast<String, dynamic>());
+    }
+    throw const TveException(404, 'not_found', 'Article introuvable');
+  }
+
+  Future<List<NewsCategory>> newsCategories() async {
+    final body =
+        await _getUri(_wp('/categories', {'per_page': 100, 'orderby': 'count', 'order': 'desc', 'hide_empty': 'true'}));
+    if (body is! List) return const [];
+    return body
+        .whereType<Map>()
+        .map((e) => NewsCategory.fromWordPress(e.cast<String, dynamic>()))
+        .where((c) =>
+            c.name.isNotEmpty &&
+            c.postsCount > 0 &&
+            c.name.toLowerCase() != 'non classé' &&
+            c.name.toLowerCase() != 'uncategorized')
+        .toList();
+  }
 
   // ---------------------------------------------------------- Catégories
   Future<List<Category>> categories({String? has}) async =>

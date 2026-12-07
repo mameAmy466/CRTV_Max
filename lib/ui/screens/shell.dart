@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -35,6 +37,8 @@ class _ShellState extends State<Shell> {
   };
 
   /// Mini-lecteur radio (en bas à droite, hors onglet Audios).
+  /// Zone de contenu (sous le menu) : sert à trouver le premier élément pour « Retour ».
+  final _contentNode = FocusNode(debugLabel: 'content', canRequestFocus: false, skipTraversal: true);
   final _barNode = FocusNode(debugLabel: 'mini-player', canRequestFocus: false, skipTraversal: true);
   final _radio = RadioPlayer.instance;
 
@@ -95,6 +99,8 @@ class _ShellState extends State<Shell> {
     FocusManager.instance.removeListener(_trackFocus);
     _radio.removeListener(_onRadio);
     HardwareKeyboard.instance.removeHandler(_mediaKey);
+    _tabTimer?.cancel();
+    _contentNode.dispose();
     _barNode.dispose();
     _navNode.dispose();
     for (final n in _tabNodes.values) {
@@ -103,22 +109,69 @@ class _ShellState extends State<Shell> {
     super.dispose();
   }
 
+  /// Changement d'onglet : immédiat au focus du menu, avec un court délai pour ne pas
+  /// charger chaque page traversée quand on parcourt le menu rapidement.
+  Timer? _tabTimer;
+
   void _select(AppTab t) {
+    _tabTimer?.cancel();
     if (t == _tab) return;
-    setState(() => _tab = t);
+    _tabTimer = Timer(const Duration(milliseconds: 220), () {
+      if (mounted && t != _tab) setState(() => _tab = t);
+    });
   }
 
+  /// Retour (aucun passage par le menu) :
+  /// - mini-lecteur → contenu ;
+  /// - autre onglet → page d'accueil ;
+  /// - accueil plus bas que le premier élément → haut de l'accueil ;
+  /// - haut de l'accueil → quitte l'application.
   void _onBack() {
+    _tabTimer?.cancel();
     if (_barNode.hasFocus) {
       _leaveBar();
-    } else if (!_navNode.hasFocus) {
-      _tabNodes[_tab]!.requestFocus();
     } else if (_tab != AppTab.home) {
       setState(() => _tab = AppTab.home);
-      _tabNodes[AppTab.home]!.requestFocus();
+      _focusFirstContent();
     } else {
-      SystemNavigator.pop();
+      final first = _firstContent();
+      final cur = FocusManager.instance.primaryFocus;
+      if (first != null && cur != first && !_navNode.hasFocus) {
+        first.requestFocus();
+      } else {
+        SystemNavigator.pop();
+      }
     }
+  }
+
+  /// Premier élément focalisable du contenu (le plus haut, puis le plus à gauche).
+  FocusNode? _firstContent() {
+    final nodes = _contentNode.traversalDescendants
+        .where((n) => n.canRequestFocus && !n.skipTraversal && n.context != null && !n.rect.isEmpty)
+        .toList();
+    if (nodes.isEmpty) return null;
+    nodes.sort((a, b) {
+      final dy = a.rect.top.compareTo(b.rect.top);
+      return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
+    });
+    return nodes.first;
+  }
+
+  void _focusFirstContent([int tries = 0]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final first = _firstContent();
+      if (first != null) {
+        first.requestFocus();
+      } else if (tries < 20) {
+        // Contenu encore en chargement : on réessaie.
+        Future.delayed(const Duration(milliseconds: 150), () {
+          if (mounted) _focusFirstContent(tries + 1);
+        });
+      } else {
+        _tabNodes[_tab]!.requestFocus();
+      }
+    });
   }
 
   Widget _body() {
@@ -168,7 +221,10 @@ class _ShellState extends State<Shell> {
         body: AppBackground(
           child: Stack(children: [
             Positioned.fill(
-              child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
+              child: Focus(
+                focusNode: _contentNode,
+                child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
+              ),
             ),
             Positioned(
               left: 0,

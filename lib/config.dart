@@ -12,6 +12,12 @@ class AppConfig {
     defaultValue: 'lacrtv',
   );
 
+  /// Actualités : la CRTV les publie sur son site WordPress, pas sur TVE.
+  static const String newsBaseUrl = String.fromEnvironment(
+    'NEWS_BASE_URL',
+    defaultValue: 'https://actu.crtv.cm/wp-json/wp/v2',
+  );
+
   /// Durée de vie du cache mémoire des réponses (les playbacks ne sont jamais mis en cache).
   static const Duration cacheTtl = Duration(seconds: 60);
 }

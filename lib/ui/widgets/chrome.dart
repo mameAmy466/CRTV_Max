@@ -168,6 +168,8 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TvFocusable(
         onSelect: onSelect,
+        // La page change dès que le bouton reçoit le focus (pas besoin d'OK).
+        onFocus: onSelect,
         focusNode: focusNode,
         reveal: false,
         builder: (_, f) => _Glass(
@@ -191,6 +193,8 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) => TvFocusable(
         focusNode: focusNode,
         onSelect: onSelect,
+        // La page change dès que l'onglet reçoit le focus (pas besoin d'OK).
+        onFocus: onSelect,
         reveal: false,
         builder: (_, f) {
           final color = selected && !f ? AppColors.focus : AppColors.text;

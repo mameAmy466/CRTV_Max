@@ -239,7 +239,11 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       setState(() => _overlay = true);
       if (focusPlay) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _play.requestFocus();
+          if (!mounted) return;
+          _play.requestFocus();
+          Future.delayed(const Duration(milliseconds: 120), () {
+            if (mounted && _overlay && FocusManager.instance.primaryFocus == _root) _play.requestFocus();
+          });
         });
       }
     }
@@ -280,7 +284,15 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
     if (k == LogicalKeyboardKey.goBack || k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.browserBack) {
       return KeyEventResult.ignored;
     }
-    if (_overlay) return KeyEventResult.ignored;
+    if (_overlay) {
+      // Contrôles affichés mais focus resté sur la racine : on le rend au bouton Lecture.
+      if (FocusManager.instance.primaryFocus == _root) {
+        _play.requestFocus();
+        _scheduleHide();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (k == LogicalKeyboardKey.arrowUp) {
       _zap(-1);
     } else if (k == LogicalKeyboardKey.arrowDown) {
