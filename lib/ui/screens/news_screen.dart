@@ -33,6 +33,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
             builder: (context, snap) {
               final cats = (snap.data ?? const <NewsCategory>[]).where((c) => c.postsCount > 0).toList();
               return HRow(
+                alignStart: false,
                 height: 64,
                 spacing: 12,
                 padding: const EdgeInsets.symmetric(horizontal: 96),
@@ -118,7 +119,7 @@ class FilterChipTv extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: f ? Colors.white : (selected ? const Color(0xFF2E2614) : Colors.transparent),
+            color: f ? const Color(0xFF0A120E) : (selected ? const Color(0xFF2E2614) : Colors.transparent),
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
@@ -126,7 +127,7 @@ class FilterChipTv extends StatelessWidget {
               style: TextStyle(
                 fontSize: 27,
                 fontWeight: FontWeight.w400,
-                color: f ? Colors.black : (selected ? AppColors.text : AppColors.textMuted),
+                color: f || selected ? AppColors.text : AppColors.textMuted,
               )),
         ),
       );

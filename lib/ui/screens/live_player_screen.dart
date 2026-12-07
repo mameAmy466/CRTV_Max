@@ -510,10 +510,10 @@ class _BackButton extends StatelessWidget {
             height: 64,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: f ? Colors.white : const Color(0xFF14382A),
+              color: f ? const Color(0xFF0A120E) : const Color(0xFF14382A),
               border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
             ),
-            child: Icon(Icons.arrow_back_rounded, size: 30, color: f ? Colors.black : AppColors.text),
+            child: Icon(Icons.arrow_back_rounded, size: 30, color: f ? AppColors.text : AppColors.text),
           ),
           const SizedBox(width: 24),
           Text(label, style: const TextStyle(fontSize: 27)),

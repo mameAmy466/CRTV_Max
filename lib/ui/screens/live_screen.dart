@@ -306,11 +306,11 @@ class _IconBtn extends StatelessWidget {
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            color: f ? Colors.white : (filled ? const Color(0xFF1F4A37) : Colors.transparent),
+            color: f ? const Color(0xFF0A120E) : (filled ? const Color(0xFF1F4A37) : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
-          child: Icon(icon, size: 38, color: f ? Colors.black : AppColors.text),
+          child: Icon(icon, size: 38, color: f ? AppColors.text : AppColors.text),
         ),
       );
 }

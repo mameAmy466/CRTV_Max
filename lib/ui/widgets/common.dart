@@ -183,9 +183,14 @@ class HRow extends StatefulWidget {
     this.padding,
     this.trapLeftEdge = true,
     this.preferred,
+    this.alignStart = true,
   });
   final List<Widget> children;
   final double height;
+
+  /// true (cartes) : l'élément hors écran se cale sur la marge gauche.
+  /// false (filtres, jours) : défilement minimal.
+  final bool alignStart;
   final double spacing;
   final EdgeInsets? padding;
 
@@ -214,13 +219,16 @@ class _HRowState extends State<HRow> {
           clipper: _LeadingEdgeClipper(padding.left - 14),
           child: RowRevealStart(
             leading: padding.left,
+            enabled: widget.alignStart,
             // Marge de fin élargie : la dernière carte peut elle aussi se caler à gauche,
             // sans laisser de carte coupée à la marge.
             child: LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
-                padding: padding.copyWith(right: math.max(padding.right, box.maxWidth - padding.left - 140)),
+                padding: widget.alignStart
+                    ? padding.copyWith(right: math.max(padding.right, box.maxWidth - padding.left - 140))
+                    : padding,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -402,19 +410,19 @@ class _Btn extends StatelessWidget {
         height: 70,
         padding: const EdgeInsets.symmetric(horizontal: 30),
         decoration: BoxDecoration(
-          color: f ? Colors.white : const Color(0x26FFFFFF),
+          color: f ? const Color(0xFF0A120E) : const Color(0x26FFFFFF),
           border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[
-            Icon(icon, size: 40, color: f ? Colors.black : AppColors.text),
+            Icon(icon, size: 40, color: f ? AppColors.text : AppColors.text),
             const SizedBox(width: 18),
           ],
           Text(label,
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.w400,
-                color: f ? Colors.black : AppColors.text,
+                color: AppColors.text,
               )),
         ]),
       ),

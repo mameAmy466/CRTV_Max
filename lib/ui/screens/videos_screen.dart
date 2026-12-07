@@ -50,6 +50,7 @@ class _VideosScreenState extends State<VideosScreen> {
                   ),
                   const SizedBox(height: 30),
                   HRow(
+                    alignStart: false,
                     height: 66,
                     spacing: 16,
                     padding: const EdgeInsets.symmetric(horizontal: 96),

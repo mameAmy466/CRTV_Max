@@ -26,11 +26,14 @@ class RevealScopeState extends State<RevealScope> {
 /// ciblé n'est pas entièrement visible, la rangée défile pour l'aligner sur la marge
 /// gauche ([leading]) ; les éléments précédents sortent de l'écran et les suivants apparaissent.
 class RowRevealStart extends InheritedWidget {
-  const RowRevealStart({super.key, required this.leading, required super.child});
+  const RowRevealStart({super.key, required this.leading, this.enabled = true, required super.child});
   final double leading;
 
+  /// false : défilement minimal (rangées de filtres).
+  final bool enabled;
+
   @override
-  bool updateShouldNotify(RowRevealStart old) => old.leading != leading;
+  bool updateShouldNotify(RowRevealStart old) => old.leading != leading || old.enabled != enabled;
 }
 
 /// Élément sélectionnable à la télécommande (D-pad + OK), à la souris ou au toucher.
@@ -103,7 +106,7 @@ class _TvFocusableState extends State<TvFocusable> {
       final rowStart = axis == Axis.horizontal ? s.context.getInheritedWidgetOfExactType<RowRevealStart>() : null;
       if (axis == Axis.vertical && scopeInside) {
         pos.ensureVisible(scopeRo, alignment: scope.widget.alignment, duration: duration, curve: curve);
-      } else if (rowStart != null && target is RenderBox) {
+      } else if (rowStart != null && rowStart.enabled && target is RenderBox) {
         _revealInRow(target, pos, rowStart.leading, duration, curve, force: second && _alignedInRow);
       } else {
         pos.ensureVisible(target,

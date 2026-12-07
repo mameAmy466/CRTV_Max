@@ -157,14 +157,15 @@ class _MiniButton extends StatelessWidget {
           height: 52,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: f ? Colors.white : const Color(0x1AFFFFFF),
+            color: f ? const Color(0xFF0A120E) : const Color(0x1AFFFFFF),
+            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: icon == null
               ? const Padding(
                   padding: EdgeInsets.all(14),
                   child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.focus),
                 )
-              : Icon(icon, size: 32, color: f ? Colors.black : AppColors.text),
+              : Icon(icon, size: 32, color: f ? AppColors.text : AppColors.text),
         ),
       );
 }

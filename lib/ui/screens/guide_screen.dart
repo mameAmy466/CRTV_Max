@@ -72,6 +72,7 @@ class _GuideScreenState extends State<GuideScreen> {
                   const Text('Guide TV', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 20),
                   HRow(
+                    alignStart: false,
                     height: 64,
                     spacing: 12,
                     padding: EdgeInsets.zero,

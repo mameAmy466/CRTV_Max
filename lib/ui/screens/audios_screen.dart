@@ -387,7 +387,7 @@ class _AudioTile extends StatelessWidget {
               Container(
                 width: 66,
                 height: 66,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: f ? Colors.white : const Color(0xFFD9DDDB)),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: f ? AppColors.focus : const Color(0xFFD9DDDB)),
                 child: Icon(active ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
                     size: 40, color: const Color(0xFF263029)),
               ),
