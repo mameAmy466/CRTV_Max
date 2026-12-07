@@ -320,7 +320,9 @@ class TvVerticalNavigator extends StatelessWidget {
     if (all.isEmpty) return KeyEventResult.handled;
 
     final curScroll = _vScroll(cur.context!);
-    var group = all.where((n) => _vScroll(n.context!) == curScroll).toList();
+    // Dans une liste défilante : on reste d'abord dans la même liste.
+    // Hors liste (menu du haut, écrans fixes) : simplement l'élément le plus proche.
+    var group = curScroll == null ? all : all.where((n) => _vScroll(n.context!) == curScroll).toList();
     if (group.isEmpty) group = all;
     final band = group.where((n) => n.rect.left < r.right && n.rect.right > r.left).toList();
     if (band.isNotEmpty) group = band;

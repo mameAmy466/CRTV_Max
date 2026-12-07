@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
+import '../../services/radio_player.dart';
 import '../../services/app_data.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -29,11 +30,15 @@ class LivePlayerScreen extends StatefulWidget {
   final String backLabel;
 
   static Future<void> open(BuildContext context, Channel channel,
-          {List<Channel>? channels, String backLabel = 'Retour'}) =>
-      Navigator.of(context).push(PageRouteBuilder(
-        pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-      ));
+      {List<Channel>? channels, String backLabel = 'Retour'}) {
+    // Radio : le plein écran reprend la main (la lecture continuera en mini-lecteur à la sortie).
+    // TV : la radio de fond se met en pause.
+    channel.isRadio ? RadioPlayer.instance.stop() : RadioPlayer.instance.pause();
+    return Navigator.of(context).push(PageRouteBuilder(
+      pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+    ));
+  }
 
   @override
   State<LivePlayerScreen> createState() => _LivePlayerScreenState();
@@ -86,7 +91,15 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
     _hideTimer?.cancel();
     _retryTimer?.cancel();
     _refreshTimer?.cancel();
-    _ctrl?.dispose();
+    final c = _ctrl;
+    if (c != null && _ch.isRadio && _error == null && c.value.isPlaying) {
+      // Radio : la lecture continue dans le mini-lecteur, partout dans l'application.
+      c.removeListener(_onTick);
+      final track = RadioTrack.live(_ch);
+      Future.microtask(() => RadioPlayer.instance.adopt(track, c));
+    } else {
+      c?.dispose();
+    }
     _root.dispose();
     _play.dispose();
     for (final n in _chipNodes.values) {

@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
+import '../../services/radio_player.dart';
 import '../../services/resume_store.dart';
 import '../../utils/format.dart';
 import '../theme.dart';
@@ -48,10 +49,14 @@ class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key, required this.request});
   final PlayRequest request;
 
-  static Future<void> open(BuildContext context, PlayRequest request) => Navigator.of(context).push(PageRouteBuilder(
-        pageBuilder: (_, __, ___) => PlayerScreen(request: request),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-      ));
+  static Future<void> open(BuildContext context, PlayRequest request) {
+    // Une seule source audio à la fois : la radio de fond se met en pause.
+    RadioPlayer.instance.pause();
+    return Navigator.of(context).push(PageRouteBuilder(
+      pageBuilder: (_, __, ___) => PlayerScreen(request: request),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+    ));
+  }
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();

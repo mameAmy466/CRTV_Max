@@ -1,72 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../services/app_data.dart';
-import '../../utils/format.dart';
+import '../../services/radio_player.dart';
 import '../logos.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
-
-/// Source jouée dans le lecteur intégré de l'onglet Audios.
-class _Track {
-  const _Track({
-    required this.id,
-    required this.title,
-    required this.channelName,
-    required this.resolve,
-    this.subtitle,
-    this.artwork,
-    this.logo,
-    this.assetLogo,
-    this.live = false,
-  });
-
-  final String id;
-  final String title;
-  final String channelName;
-  final String? subtitle;
-  final String? artwork;
-  final String? logo;
-  final String? assetLogo;
-  final bool live;
-  final Future<Playback> Function() resolve;
-
-  factory _Track.audio(Audio a, Channel? ch) => _Track(
-        id: 'a:${a.slug}',
-        title: a.title,
-        channelName: a.channel?.name ?? '',
-        subtitle: [a.show?.name, frenchDate(a.publishedAt)].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-        artwork: a.thumbnail,
-        logo: ch?.logo,
-        assetLogo: Logos.forChannel(a.channel?.slug, a.channel?.name),
-        resolve: () async {
-          if (a.mediaUrl == null) throw const TveException(404, 'playback_unavailable', 'Indisponible');
-          return Playback(protocol: 'audio', url: a.mediaUrl!);
-        },
-      );
-
-  factory _Track.live(Channel c) => _Track(
-        id: 'l:${c.slug}',
-        title: c.now?.current?.showTitle ?? 'En direct',
-        channelName: c.name,
-        subtitle: [
-          if (c.now?.current != null) '${c.now!.current!.startLabel} – ${c.now!.current!.endLabel}',
-          if (c.frequency != null) c.frequency!,
-          'Direct',
-        ].join(' · '),
-        artwork: c.now?.current?.showPoster,
-        logo: c.logo,
-        assetLogo: c.assetLogo,
-        live: true,
-        resolve: () => api.live(c.slug),
-      );
-}
 
 /// « Replay Radio » : lecteur audio intégré + derniers épisodes et directs radio.
 class AudiosScreen extends StatefulWidget {
@@ -78,17 +22,36 @@ class AudiosScreen extends StatefulWidget {
 
 class _AudiosScreenState extends State<AudiosScreen> {
   late final Future<(List<Channel>, List<Audio>)> _future = _load();
-  _Track? _track;
-  VideoPlayerController? _ctrl;
-  bool _loading = false;
-  String? _error;
+  final _player = RadioPlayer.instance;
+
+  /// Piste affichée tant que rien n'est en lecture (dernier épisode).
+  RadioTrack? _preview;
+
+  RadioTrack? get _track => _player.track ?? _preview;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.addListener(_onPlayer);
+  }
+
+  void _onPlayer() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    // La lecture continue hors de l'onglet (mini-barre en bas de l'écran).
+    _player.removeListener(_onPlayer);
+    super.dispose();
+  }
 
   Future<(List<Channel>, List<Audio>)> _load() async {
     final radios = AppData.channels.where((c) => c.isRadio).toList();
     final channels = radios.isNotEmpty ? radios : await api.channels(kind: ['radio'], includeNow: true);
     final audios = (await api.audios(limit: 30)).items;
-    if (mounted && _track == null && audios.isNotEmpty) {
-      setState(() => _track = _Track.audio(audios.first, _channelOf(channels, audios.first)));
+    if (mounted && audios.isNotEmpty) {
+      setState(() => _preview = RadioTrack.audio(audios.first, _channelOf(channels, audios.first)));
     }
     return (channels, audios);
   }
@@ -100,54 +63,14 @@ class _AudiosScreenState extends State<AudiosScreen> {
     return null;
   }
 
-  Future<void> _play(_Track t) async {
-    if (_track?.id == t.id && _ctrl != null) {
-      _toggle();
-      return;
-    }
-    setState(() {
-      _track = t;
-      _loading = true;
-      _error = null;
-    });
-    final old = _ctrl;
-    _ctrl = null;
-    await old?.dispose();
-    try {
-      final pb = await t.resolve();
-      final c = VideoPlayerController.networkUrl(Uri.parse(pb.url),
-          formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null);
-      c.addListener(() {
-        if (mounted) setState(() {});
-      });
-      await c.initialize();
-      if (!mounted || _track?.id != t.id) {
-        await c.dispose();
-        return;
-      }
-      _ctrl = c;
-      await c.play();
-    } on TveException catch (e) {
-      _error = e.userMessage;
-    } catch (_) {
-      _error = 'Lecture impossible.';
-    }
-    if (mounted) setState(() => _loading = false);
-  }
+  void _play(RadioTrack t) => _player.play(t);
 
   void _toggle() {
-    final c = _ctrl;
-    if (c == null) {
-      if (_track != null) _play(_track!);
+    if (_player.track == null) {
+      if (_preview != null) _player.play(_preview!);
       return;
     }
-    c.value.isPlaying ? c.pause() : c.play();
-  }
-
-  @override
-  void dispose() {
-    _ctrl?.dispose();
-    super.dispose();
+    _player.toggle();
   }
 
   @override
@@ -159,7 +82,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
           if (snap.hasError) return const ErrorPanel(message: 'Impossible de charger les audios.');
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
           final (channels, audios) = snap.data!;
-          final playing = _ctrl?.value.isPlaying ?? false;
+          final playing = _player.playing;
           return SingleChildScrollView(
             padding: const EdgeInsets.only(top: 6, bottom: 130),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -176,8 +99,8 @@ class _AudiosScreenState extends State<AudiosScreen> {
                       _NowPlaying(
                         track: _track!,
                         playing: playing,
-                        loading: _loading,
-                        error: _error,
+                        loading: _player.track != null && _player.loading,
+                        error: _player.track != null ? _player.error : null,
                         onToggle: _toggle,
                       ),
                   ]),
@@ -199,7 +122,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                             assetLogo: Logos.forChannel(a.channel?.slug, a.channel?.name),
                             channelName: a.channel?.name ?? '',
                             active: _track?.id == 'a:${a.slug}',
-                            onSelect: () => _play(_Track.audio(a, _channelOf(channels, a))),
+                            onSelect: () => _play(RadioTrack.audio(a, _channelOf(channels, a))),
                           ),
                       ],
                     ),
@@ -227,7 +150,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                               channelName: c.name,
                               live: true,
                               active: _track?.id == 'l:${c.slug}',
-                              onSelect: () => _play(_Track.live(c)),
+                              onSelect: () => _play(RadioTrack.live(c)),
                             ),
                         ],
                       ),
@@ -251,7 +174,7 @@ class _NowPlaying extends StatelessWidget {
     this.error,
   });
 
-  final _Track track;
+  final RadioTrack track;
   final bool playing;
   final bool loading;
   final String? error;

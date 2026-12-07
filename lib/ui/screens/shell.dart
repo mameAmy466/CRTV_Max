@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/app_data.dart';
+import '../../services/radio_player.dart';
 import '../theme.dart';
 import '../widgets/chrome.dart';
 import '../widgets/common.dart';
+import '../widgets/mini_player.dart';
 import 'audios_screen.dart';
 import 'guide_screen.dart';
 import 'home_screen.dart';
@@ -32,8 +34,68 @@ class _ShellState extends State<Shell> {
     for (final t in AppTab.values) t: FocusNode(debugLabel: 'tab-${t.name}'),
   };
 
+  /// Mini-lecteur radio (en bas à droite, hors onglet Audios).
+  final _barNode = FocusNode(debugLabel: 'mini-player', canRequestFocus: false, skipTraversal: true);
+  final _radio = RadioPlayer.instance;
+
+  /// Dernier élément focalisé dans le contenu : ↑ depuis le mini-lecteur y revient.
+  FocusNode? _lastContent;
+
+  bool get _showBar => _radio.active && _tab != AppTab.audios;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_trackFocus);
+    _radio.addListener(_onRadio);
+    HardwareKeyboard.instance.addHandler(_mediaKey);
+  }
+
+  void _trackFocus() {
+    final f = FocusManager.instance.primaryFocus;
+    if (f == null || _barNode.hasFocus || _navNode.hasFocus) return;
+    if (f.context != null && f.context!.findAncestorStateOfType<_ShellState>() == this) _lastContent = f;
+  }
+
+  void _onRadio() {
+    // Mini-lecteur fermé alors qu'il avait le focus : retour au contenu.
+    if (!_radio.active && _barNode.hasFocus) _leaveBar();
+    if (mounted) setState(() {});
+  }
+
+  void _leaveBar() {
+    final last = _lastContent;
+    if (last != null && last.context != null && last.canRequestFocus) {
+      last.requestFocus();
+    } else {
+      _tabNodes[_tab]!.requestFocus();
+    }
+  }
+
+  /// Touches média de la télécommande : contrôlent la radio quand aucun lecteur n'est ouvert.
+  bool _mediaKey(KeyEvent e) {
+    if (e is! KeyDownEvent || !_radio.active) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.mediaPlayPause ||
+        k == LogicalKeyboardKey.mediaPlay ||
+        k == LogicalKeyboardKey.mediaPause) {
+      _radio.toggle();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.mediaStop) {
+      _radio.stop();
+      return true;
+    }
+    return false;
+  }
+
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_trackFocus);
+    _radio.removeListener(_onRadio);
+    HardwareKeyboard.instance.removeHandler(_mediaKey);
+    _barNode.dispose();
     _navNode.dispose();
     for (final n in _tabNodes.values) {
       n.dispose();
@@ -47,7 +109,9 @@ class _ShellState extends State<Shell> {
   }
 
   void _onBack() {
-    if (!_navNode.hasFocus) {
+    if (_barNode.hasFocus) {
+      _leaveBar();
+    } else if (!_navNode.hasFocus) {
       _tabNodes[_tab]!.requestFocus();
     } else if (_tab != AppTab.home) {
       setState(() => _tab = AppTab.home);
@@ -92,6 +156,9 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final hints = _hints;
+    final bar = _showBar;
+    // Avec le mini-lecteur à droite, l'aide passe à gauche.
+    final hintsRight = hints.right && !bar;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -120,11 +187,26 @@ class _ShellState extends State<Shell> {
               ),
             ),
             Positioned(
-              left: hints.right ? null : Design.gutter - 10,
-              right: hints.right ? Design.gutter - 40 : null,
+              left: hintsRight ? null : Design.gutter - 10,
+              right: hintsRight ? Design.gutter - 40 : null,
               bottom: 34,
               child: IgnorePointer(child: KeyHints(okLabel: hints.ok)),
             ),
+            if (bar)
+              Positioned(
+                right: Design.gutter - 40,
+                bottom: 12,
+                child: Focus(
+                  focusNode: _barNode,
+                  child: MiniPlayerBar(
+                    onLeaveUp: _leaveBar,
+                    onOpen: () {
+                      setState(() => _tab = AppTab.audios);
+                      _tabNodes[AppTab.audios]!.requestFocus();
+                    },
+                  ),
+                ),
+              ),
           ]),
         ),
       ),
