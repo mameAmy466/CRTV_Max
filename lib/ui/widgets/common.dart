@@ -424,6 +424,7 @@ class _Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TvFocusable(
+      outline: true,
       autofocus: autofocus,
       focusNode: focusNode,
       onSelect: onSelect,
@@ -433,7 +434,6 @@ class _Btn extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 30),
         decoration: BoxDecoration(
           color: f ? const Color(0xFF0A120E) : const Color(0x26FFFFFF),
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[

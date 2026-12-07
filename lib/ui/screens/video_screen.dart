@@ -170,6 +170,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         autofocus: autofocus,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
@@ -179,7 +180,6 @@ class _ActionButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A0F0C) : const Color(0xFF13211A),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 34),

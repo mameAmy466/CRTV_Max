@@ -375,8 +375,45 @@ class TvVerticalNavigator extends StatelessWidget {
     return null;
   }
 
+  static final _navKeys = <LogicalKeyboardKey>{
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.enter,
+  };
+
+  /// Focus perdu (aucun élément focalisé dans l'écran courant) : une touche de
+  /// navigation le ramène sur le premier élément visible (le plus haut, puis le plus à gauche).
+  static bool recover() {
+    final cur = FocusManager.instance.primaryFocus;
+    if (cur != null && cur is! FocusScopeNode) return false;
+    final scope = cur as FocusScopeNode? ?? FocusManager.instance.rootScope;
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+    final nodes = scope.traversalDescendants
+        .where((n) =>
+            n is! FocusScopeNode &&
+            n.canRequestFocus &&
+            !n.skipTraversal &&
+            n.context != null &&
+            !n.rect.isEmpty &&
+            n.rect.top >= 0 &&
+            screen.overlaps(n.rect))
+        .toList();
+    if (nodes.isEmpty) return false;
+    nodes.sort((a, b) {
+      final dy = a.rect.top.compareTo(b.rect.top);
+      return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
+    });
+    nodes.first.requestFocus();
+    return true;
+  }
+
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (_navKeys.contains(e.logicalKey) && recover()) return KeyEventResult.handled;
     final up = e.logicalKey == LogicalKeyboardKey.arrowUp;
     final down = e.logicalKey == LogicalKeyboardKey.arrowDown;
     if (!up && !down) return KeyEventResult.ignored;

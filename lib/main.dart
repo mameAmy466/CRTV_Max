@@ -11,6 +11,9 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   AppSettings.instance.load();
+  // Aucun élément focalisé du tout : la première touche ramène le focus à l'écran.
+  HardwareKeyboard.instance.addHandler(
+      (e) => e is KeyDownEvent && FocusManager.instance.primaryFocus == null && TvVerticalNavigator.recover());
   runApp(const CrtvApp());
 }
 

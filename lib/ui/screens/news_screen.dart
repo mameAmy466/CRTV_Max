@@ -79,7 +79,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
       final end = (start + perRow).clamp(0, items.length);
       final focusedHere = _focused != null && _focused! >= start && _focused! < end;
       rows.add(RevealScope(
-        alignment: .05,
+        alignment: 0,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 96),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -118,6 +118,7 @@ class FilterChipTv extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -128,7 +129,6 @@ class FilterChipTv extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A120E) : (selected ? const Color(0xFF2E2614) : Colors.transparent),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Text(label,
               style: TextStyle(

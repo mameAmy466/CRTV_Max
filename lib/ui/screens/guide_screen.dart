@@ -47,11 +47,13 @@ class _GuideScreenState extends State<GuideScreen> {
           if (channels.isEmpty) return const EmptyPanel('Aucune chaîne.');
           final ch = _channel ?? channels.first;
           return Padding(
-            padding: const EdgeInsets.fromLTRB(96, 20, 96, 110),
+            padding: const EdgeInsets.fromLTRB(88, 12, 96, 110),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
-                width: 360,
+                width: 376,
                 child: SingleChildScrollView(
+                  // Marge de 8 px : le cadre de focus (extérieur) n'est pas coupé.
+                  padding: const EdgeInsets.all(8),
                   child: Column(children: [
                     for (var i = 0; i < channels.length; i++)
                       Padding(
@@ -66,9 +68,10 @@ class _GuideScreenState extends State<GuideScreen> {
                   ]),
                 ),
               ),
-              const SizedBox(width: 40),
+              const SizedBox(width: 32),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(height: 8),
                   const Text('Guide TV', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 20),
                   HRow(
@@ -133,6 +136,7 @@ class _ChannelItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         autofocus: autofocus,
         onFocus: onFocus,
         onSelect: onFocus,
@@ -143,7 +147,6 @@ class _ChannelItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.cardFocused : AppColors.card,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(children: [
             SizedBox(
@@ -176,6 +179,7 @@ class _SlotItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TvFocusable(
+        outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -184,7 +188,6 @@ class _SlotItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: airing ? const Color(0xFF1C3A2B) : AppColors.card,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Opacity(
             opacity: past && !f ? .55 : 1,

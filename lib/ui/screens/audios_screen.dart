@@ -130,7 +130,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                 ),
               if (channels.isNotEmpty)
                 RevealScope(
-                  alignment: .2,
+                  alignment: 0,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 50),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -221,6 +221,7 @@ class _NowPlaying extends StatelessWidget {
                     const SizedBox(height: 30),
                     Row(children: [
                       TvFocusable(
+                        outline: true,
                         onSelect: onToggle,
                         builder: (_, f) => AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
@@ -229,7 +230,6 @@ class _NowPlaying extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             loading

@@ -226,7 +226,7 @@ class _Grid extends StatelessWidget {
           builder: (context, p) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (var start = 0; start < p.items.length; start += 4)
               RevealScope(
-                alignment: .02,
+                alignment: 0,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 24),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

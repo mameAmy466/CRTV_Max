@@ -667,6 +667,7 @@ class _ChannelChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final slot = channel.now?.current;
     return TvFocusable(
+      outline: true,
       focusNode: focusNode,
       onSelect: onSelect,
       builder: (_, f) => AnimatedContainer(
@@ -677,7 +678,6 @@ class _ChannelChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: f ? const Color(0xE61A3125) : const Color(0xCC13241B),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [

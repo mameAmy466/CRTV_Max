@@ -460,6 +460,7 @@ class _Controls extends StatelessWidget {
             const Spacer(),
             if (request.live)
               TvFocusable(
+                outline: true,
                 onSelect: onLive,
                 reveal: false,
                 builder: (_, f) => AnimatedContainer(
@@ -468,7 +469,6 @@ class _Controls extends StatelessWidget {
                   height: 54,
                   decoration: BoxDecoration(
                     color: const Color(0xFF1C2A23),
-                    border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
                   ),
                   child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.circle, size: 18, color: AppColors.accent),

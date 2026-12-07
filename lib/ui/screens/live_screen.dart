@@ -300,6 +300,7 @@ class _IconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -308,7 +309,6 @@ class _IconBtn extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? const Color(0xFF0A120E) : (filled ? const Color(0xFF1F4A37) : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Icon(icon, size: 38, color: f ? AppColors.text : AppColors.text),
         ),
