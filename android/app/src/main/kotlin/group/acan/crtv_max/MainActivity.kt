@@ -1,5 +1,6 @@
 package group.acan.crtv_max
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+/// Activité partagée avec le service audio : la radio continue quand on quitte l'application.
+class MainActivity : AudioServiceActivity()

@@ -93,13 +93,11 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
     _refreshTimer?.cancel();
     final c = _ctrl;
     if (c != null && _ch.isRadio && _error == null && c.value.isPlaying) {
-      // Radio : la lecture continue dans le mini-lecteur, partout dans l'application.
-      c.removeListener(_onTick);
+      // Radio : la lecture continue dans le mini-lecteur (et hors de l'application).
       final track = RadioTrack.live(_ch);
-      Future.microtask(() => RadioPlayer.instance.adopt(track, c));
-    } else {
-      c?.dispose();
+      Future.microtask(() => RadioPlayer.instance.play(track));
     }
+    c?.dispose();
     _root.dispose();
     _play.dispose();
     for (final n in _chipNodes.values) {
