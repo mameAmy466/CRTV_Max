@@ -31,6 +31,7 @@ class LiveChannelCard extends StatelessWidget {
     final airing = slot != null && slot.isAiringAt(now);
     final title = slot?.showTitle ?? (channel.isRadio ? 'Radio en direct' : 'En direct');
     return TvFocusable(
+      outline: true,
       autofocus: autofocus,
       onSelect: onSelect,
       builder: (context, f) {
@@ -42,7 +43,6 @@ class LiveChannelCard extends StatelessWidget {
           height: 240,
           decoration: BoxDecoration(
             color: f ? AppColors.cardFocused : AppColors.card,
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: Design.focusBorder),
           ),
           padding: const EdgeInsets.all(18),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -172,7 +172,6 @@ class PortraitCard extends StatelessWidget {
       onSelect: onSelect,
       builder: (context, f) => FocusFrame(
         focused: f,
-        padding: EdgeInsets.all(f ? 11 : 0),
         child: SizedBox(
           width: width,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -237,6 +236,7 @@ class NewsCard extends StatelessWidget {
       if (news.publishedAt != null) shortDate(news.publishedAt),
     ].join(' · ');
     return TvFocusable(
+      outline: true,
       autofocus: autofocus,
       onSelect: onSelect,
       builder: (context, f) => AnimatedContainer(
@@ -246,7 +246,6 @@ class NewsCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: f ? AppColors.cardFocused : AppColors.card,
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: Design.focusBorder),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (showImage) ...[

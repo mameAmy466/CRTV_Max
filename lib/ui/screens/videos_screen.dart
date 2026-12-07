@@ -135,6 +135,7 @@ class _ResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -144,7 +145,6 @@ class _ResumeCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Row(children: [
             SizedBox(

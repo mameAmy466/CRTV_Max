@@ -142,6 +142,7 @@ class _NewsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         autofocus: autofocus,
         onFocus: onFocus,
         onSelect: onSelect,
@@ -151,7 +152,6 @@ class _NewsTile extends StatelessWidget {
           height: 252,
           decoration: BoxDecoration(
             color: AppColors.card,
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: Design.focusBorder),
           ),
           child: f && news.image != null
               ? NetImage(news.image)

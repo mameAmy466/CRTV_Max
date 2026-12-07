@@ -328,14 +328,13 @@ class _ChannelTile extends StatelessWidget {
     final cur = channel.now?.current;
     final slot = cur ?? channel.now?.next;
     return TvFocusable(
+      outline: true,
       autofocus: autofocus,
       onSelect: onSelect,
       builder: (_, f) => Container(
         width: 336,
-        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(

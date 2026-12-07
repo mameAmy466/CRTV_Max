@@ -51,9 +51,13 @@ class TvFocusable extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.reveal = true,
+    this.outline = false,
   });
 
   final Widget Function(BuildContext context, bool focused) builder;
+
+  /// Cartes : liseré de focus extérieur (coins 8 px, 5 px d'écart) via [FocusFrame].
+  final bool outline;
   final VoidCallback? onSelect;
   final VoidCallback? onFocus;
   final bool autofocus;
@@ -187,7 +191,9 @@ class _TvFocusableState extends State<TvFocusable> {
               Focus.of(ctx).requestFocus();
               widget.onSelect?.call();
             },
-            child: widget.builder(ctx, _focused),
+            child: widget.outline
+                ? FocusFrame(focused: _focused, child: widget.builder(ctx, _focused))
+                : widget.builder(ctx, _focused),
           ),
         ),
       ),
@@ -202,7 +208,8 @@ class FocusFrame extends StatelessWidget {
     required this.focused,
     required this.child,
     this.padding = EdgeInsets.zero,
-    this.radius = 2,
+    this.radius = 8,
+    this.gap = 5,
   });
 
   final bool focused;
@@ -210,20 +217,35 @@ class FocusFrame extends StatelessWidget {
   final EdgeInsets padding;
   final double radius;
 
+  /// Espace entre la carte et le liseré de focus (le liseré est dessiné à l'extérieur,
+  /// sans changer la taille de la carte).
+  final double gap;
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: focused ? const Color(0xFFFFD100) : Colors.transparent,
-          width: 2,
+    const width = 2.0;
+    final out = gap + width;
+    return Stack(clipBehavior: Clip.none, children: [
+      Padding(padding: padding, child: child),
+      Positioned(
+        left: -out,
+        top: -out,
+        right: -out,
+        bottom: -out,
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 150),
+            opacity: focused ? 1 : 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(color: const Color(0xFFFFD100), width: width),
+              ),
+            ),
+          ),
         ),
       ),
-      child: child,
-    );
+    ]);
   }
 }
 

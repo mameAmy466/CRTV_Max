@@ -352,6 +352,7 @@ class _AudioTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -361,7 +362,6 @@ class _AudioTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: f ? AppColors.cardFocused : AppColors.card,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: f ? AppColors.focus : Colors.transparent, width: 2),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
