@@ -79,7 +79,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               for (var i = start; i < end; i++) ...[
-                if (i > start) const SizedBox(width: 22),
+                if (i > start) const SizedBox(width: 20),
                 _NewsTile(
                   news: items[i],
                   autofocus: i == 0,
@@ -183,7 +183,7 @@ class _Preview extends StatelessWidget {
     final excerpt = htmlToText(news.excerpt);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: EdgeInsets.only(left: column * 438 + 192),
+        padding: EdgeInsets.only(left: column * 436 + 192),
         child: CustomPaint(size: const Size(32, 18), painter: _Arrow()),
       ),
       const SizedBox(height: 14),
