@@ -74,6 +74,9 @@ class _TopNavState extends State<TopNav> {
   final _rail = FocusNode(debugLabel: 'rail', canRequestFocus: false, skipTraversal: true);
   final _top = FocusNode(debugLabel: 'top-buttons', canRequestFocus: false, skipTraversal: true);
 
+  /// Menu ouvert (focus dans la barre) : libellés visibles.
+  bool _open = false;
+
   @override
   void dispose() {
     _rail.dispose();
@@ -152,7 +155,7 @@ class _TopNavState extends State<TopNav> {
       // Réglages + recherche
       Positioned(
         left: left,
-        top: 47,
+        top: 40,
         child: Focus(
           focusNode: _top,
           onKeyEvent: _topKey,
@@ -181,24 +184,61 @@ class _TopNavState extends State<TopNav> {
           child: NetImage(w.logo, asset: Logos.crtv, fit: BoxFit.contain, placeholder: const _TextLogo()),
         ),
       ),
-      // Barre d'onglets verticale
+      // Voile sombre derrière le menu ouvert : les libellés restent lisibles.
       Positioned(
-        left: 44,
-        top: 187,
-        child: Focus(
-          focusNode: _rail,
-          onKeyEvent: _railKey,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                width: 44,
-                color: const Color(0x59000000),
-                child: Column(children: [
-                  for (final t in mainTabs)
-                    _RailItem(tab: t, selected: t == w.current, onSelect: () => w.onTab(t), focusNode: w.tabNodes[t]),
-                ]),
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 820,
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 220),
+            opacity: _open ? 1 : 0,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    colors: [Color(0xF2050906), Color(0xB3050906), Color(0x00050906)], stops: [0, .45, 1]),
+              ),
+            ),
+          ),
+        ),
+      ),
+      // Barre d'onglets verticale : icônes seules, s'ouvre avec les libellés au focus.
+      Positioned(
+        left: 28,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: Focus(
+            focusNode: _rail,
+            onKeyEvent: _railKey,
+            onFocusChange: (f) => setState(() => _open = f),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: _open ? 330 : 92,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: _open ? const Color(0xE60B1510) : const Color(0x8C0B1510),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0x14FFFFFF)),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (final t in mainTabs) ...[
+                      _RailItem(
+                          tab: t,
+                          open: _open,
+                          selected: t == w.current,
+                          onSelect: () => w.onTab(t),
+                          focusNode: w.tabNodes[t]),
+                      if (t != mainTabs.last) const SizedBox(height: 6),
+                    ],
+                  ]),
+                ),
               ),
             ),
           ),
@@ -284,18 +324,21 @@ class _RoundButton extends StatelessWidget {
         builder: (_, f) => _Glass(
           focused: f,
           selected: selected,
-          width: 60,
-          radius: BorderRadius.circular(30),
-          child: Icon(icon, size: 32, color: selected && !f ? AppColors.focus : AppColors.text),
+          width: 68,
+          radius: BorderRadius.circular(34),
+          child: Icon(icon, size: 36, color: selected && !f ? AppColors.focus : AppColors.text),
         ),
       );
 }
 
-/// Icône de la barre verticale : trait rouge sous l'onglet actif ;
-/// au focus, fond clair, icône jaune et nom de l'onglet affiché à droite.
+/// Onglet de la barre verticale.
+/// - onglet ouvert : icône jaune et trait rouge à gauche ;
+/// - focus : fond clair arrondi, icône et libellé blancs.
 class _RailItem extends StatelessWidget {
-  const _RailItem({required this.tab, required this.selected, required this.onSelect, this.focusNode});
+  const _RailItem(
+      {required this.tab, required this.open, required this.selected, required this.onSelect, this.focusNode});
   final AppTab tab;
+  final bool open;
   final bool selected;
   final VoidCallback onSelect;
   final FocusNode? focusNode;
@@ -307,27 +350,59 @@ class _RailItem extends StatelessWidget {
         // La page change dès que l'onglet reçoit le focus (pas besoin d'OK).
         onFocus: onSelect,
         reveal: false,
-        builder: (_, f) => Stack(clipBehavior: Clip.none, children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 44,
-            height: 80,
-            alignment: Alignment.center,
-            color: f ? const Color(0x26FFFFFF) : Colors.transparent,
-            child: Icon(tab.icon, size: 28, color: f ? AppColors.focus : AppColors.text),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 150),
-              opacity: selected ? 1 : 0,
-              child: Container(height: 2, color: AppColors.accent),
+        builder: (_, f) {
+          final color = f ? AppColors.text : (selected ? AppColors.focus : AppColors.textMuted);
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 72,
+            decoration: BoxDecoration(
+              color: f ? const Color(0x2EFFFFFF) : (selected && !open ? const Color(0x14FFFFFF) : Colors.transparent),
+              borderRadius: BorderRadius.circular(12),
             ),
-          ),
-        ]),
+            child: Stack(children: [
+              Row(children: [
+                SizedBox(width: 70, child: Icon(tab.icon, size: 38, color: color)),
+                Expanded(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 160),
+                    opacity: open ? 1 : 0,
+                    child: Text(_title(tab.label),
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                        style: TextStyle(
+                          fontSize: 27,
+                          fontWeight: selected || f ? FontWeight.w600 : FontWeight.w400,
+                          color: color,
+                        )),
+                  ),
+                ),
+              ]),
+              // Repère de l'onglet ouvert
+              Positioned(
+                left: 0,
+                top: 20,
+                bottom: 20,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 160),
+                  opacity: selected ? 1 : 0,
+                  child: Container(
+                    width: 4,
+                    decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+              ),
+            ]),
+          );
+        },
       );
+
+  static String _title(String s) => s
+      .toLowerCase()
+      .split(' ')
+      .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+      .join(' ')
+      .replaceAll('Tv', 'TV');
 }
 
 /// Aide télécommande en bas à droite.

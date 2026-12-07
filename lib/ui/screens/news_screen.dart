@@ -66,7 +66,13 @@ class _NewsListScreenState extends State<NewsListScreen> {
     });
   }
 
-  Widget _grid(List<News> items) {
+  Widget _grid(List<News> items) => LayoutBuilder(builder: (context, box) {
+        // 4 cartes par rangée, largeur adaptée à la place disponible (marges de 96 px).
+        final tileW = ((box.maxWidth - 192 - 3 * 20) / 4).floorToDouble();
+        return _gridRows(items, tileW);
+      });
+
+  Widget _gridRows(List<News> items, double tileW) {
     const perRow = 4;
     final rows = <Widget>[];
     for (var start = 0; start < items.length; start += perRow) {
@@ -82,6 +88,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
                 if (i > start) const SizedBox(width: 20),
                 _NewsTile(
                   news: items[i],
+                  width: tileW,
                   autofocus: i == 0,
                   onFocus: () => setState(() => _focused = i),
                   onSelect: () => Go.news(context, items[i]),
@@ -89,7 +96,7 @@ class _NewsListScreenState extends State<NewsListScreen> {
               ],
             ]),
             if (focusedHere)
-              _Preview(news: items[_focused!], column: _focused! - start)
+              _Preview(news: items[_focused!], column: _focused! - start, tileW: tileW)
             else
               const SizedBox(height: 40),
           ]),
@@ -134,8 +141,10 @@ class FilterChipTv extends StatelessWidget {
 }
 
 class _NewsTile extends StatelessWidget {
-  const _NewsTile({required this.news, required this.onSelect, required this.onFocus, this.autofocus = false});
+  const _NewsTile(
+      {required this.news, required this.onSelect, required this.onFocus, this.autofocus = false, this.width = 416});
   final News news;
+  final double width;
   final VoidCallback onSelect;
   final VoidCallback onFocus;
   final bool autofocus;
@@ -148,8 +157,8 @@ class _NewsTile extends StatelessWidget {
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          width: 416,
-          height: 252,
+          width: width,
+          height: (width * .606).roundToDouble(),
           decoration: BoxDecoration(
             color: AppColors.card,
           ),
@@ -174,16 +183,17 @@ String _kicker(News n) => [
     ].where((s) => s.isNotEmpty).join(' · ');
 
 class _Preview extends StatelessWidget {
-  const _Preview({required this.news, required this.column});
+  const _Preview({required this.news, required this.column, required this.tileW});
   final News news;
   final int column;
+  final double tileW;
 
   @override
   Widget build(BuildContext context) {
     final excerpt = htmlToText(news.excerpt);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: EdgeInsets.only(left: column * 436 + 192),
+        padding: EdgeInsets.only(left: column * (tileW + 20) + tileW / 2 - 16),
         child: CustomPaint(size: const Size(32, 18), painter: _Arrow()),
       ),
       const SizedBox(height: 14),
@@ -192,7 +202,7 @@ class _Preview extends StatelessWidget {
       Text(news.title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
       const SizedBox(height: 4),
       SizedBox(
-        width: 1720,
+        width: tileW * 4 + 60,
         child: Text.rich(
           TextSpan(children: [
             TextSpan(text: excerpt.isEmpty ? '' : '$excerpt '),
