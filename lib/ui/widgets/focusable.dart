@@ -325,7 +325,15 @@ class _RowFocusTrapState extends State<RowFocusTrap> {
     final i = cur == null ? -1 : items.indexOf(cur);
     if (i < 0) return KeyEventResult.ignored;
     final j = i + (right ? 1 : -1);
-    if (j < 0) return widget.trapLeft ? KeyEventResult.handled : KeyEventResult.ignored;
+    if (j < 0) {
+      // Bord gauche : entrée dans le menu latéral quand il existe.
+      final escape = context.getInheritedWidgetOfExactType<EdgeEscape>();
+      if (escape != null) {
+        escape.onLeft();
+        return KeyEventResult.handled;
+      }
+      return widget.trapLeft ? KeyEventResult.handled : KeyEventResult.ignored;
+    }
     if (j >= items.length) return widget.trapRight ? KeyEventResult.handled : KeyEventResult.ignored;
     items[j].requestFocus();
     return KeyEventResult.handled;
@@ -333,6 +341,16 @@ class _RowFocusTrapState extends State<RowFocusTrap> {
 
   @override
   Widget build(BuildContext context) => Focus(focusNode: _node, onKeyEvent: _onKey, child: widget.child);
+}
+
+/// Action du bord gauche du contenu (← sur le premier élément d'une rangée) :
+/// ouvre le menu latéral.
+class EdgeEscape extends InheritedWidget {
+  const EdgeEscape({super.key, required this.onLeft, required super.child});
+  final VoidCallback onLeft;
+
+  @override
+  bool updateShouldNotify(EdgeEscape old) => false;
 }
 
 /// Navigation verticale (↑ / ↓) de l'application.

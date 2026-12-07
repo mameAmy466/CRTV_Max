@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../logos.dart';
 import '../theme.dart';
@@ -35,8 +36,14 @@ extension AppTabX on AppTab {
       }[this]!;
 }
 
-/// Barre de navigation supérieure (réglages, recherche, onglets, logo).
-class TopNav extends StatelessWidget {
+/// Menu : barre d'icônes verticale à gauche, réglages et recherche en haut à gauche,
+/// logo en haut à droite.
+///
+/// - ← depuis le bord gauche du contenu : entre dans la barre sur l'onglet actif ;
+/// - ↑ / ↓ dans la barre : la page change dès qu'une icône reçoit le focus ;
+/// - ↑ depuis la première icône : réglages / recherche ;
+/// - → : retour au contenu ([onExit]).
+class TopNav extends StatefulWidget {
   const TopNav({
     super.key,
     required this.current,
@@ -44,6 +51,7 @@ class TopNav extends StatelessWidget {
     required this.onSearch,
     required this.onSettings,
     required this.tabNodes,
+    required this.onExit,
     this.logo,
   });
 
@@ -51,43 +59,152 @@ class TopNav extends StatelessWidget {
   final ValueChanged<AppTab> onTab;
   final VoidCallback onSearch;
   final VoidCallback onSettings;
+  final VoidCallback onExit;
   final Map<AppTab, FocusNode> tabNodes;
   final String? logo;
 
+  /// Décalage du contenu vers la droite pour laisser la place à la barre.
+  static const double railOffset = 70;
+
+  @override
+  State<TopNav> createState() => _TopNavState();
+}
+
+class _TopNavState extends State<TopNav> {
+  final _rail = FocusNode(debugLabel: 'rail', canRequestFocus: false, skipTraversal: true);
+  final _top = FocusNode(debugLabel: 'top-buttons', canRequestFocus: false, skipTraversal: true);
+
+  @override
+  void dispose() {
+    _rail.dispose();
+    _top.dispose();
+    super.dispose();
+  }
+
+  List<FocusNode> get _railNodes => [for (final t in mainTabs) widget.tabNodes[t]!];
+  List<FocusNode> get _topNodes => [widget.tabNodes[AppTab.settings]!, widget.tabNodes[AppTab.search]!];
+
+  FocusNode get _currentRail =>
+      mainTabs.contains(widget.current) ? widget.tabNodes[widget.current]! : widget.tabNodes[mainTabs.first]!;
+
+  KeyEventResult _railKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    final nodes = _railNodes;
+    final i = nodes.indexWhere((n) => n.hasPrimaryFocus);
+    if (i < 0) return KeyEventResult.ignored;
+    if (k == LogicalKeyboardKey.arrowUp) {
+      if (i > 0) {
+        nodes[i - 1].requestFocus();
+      } else {
+        _topNodes.firstWhere((n) => widget.tabNodes[widget.current] == n, orElse: () => _topNodes.first).requestFocus();
+      }
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowDown) {
+      if (i < nodes.length - 1) nodes[i + 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowRight) {
+      widget.onExit();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowLeft) return KeyEventResult.handled;
+    return KeyEventResult.ignored;
+  }
+
+  KeyEventResult _topKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    final nodes = _topNodes;
+    final i = nodes.indexWhere((n) => n.hasPrimaryFocus);
+    if (i < 0) return KeyEventResult.ignored;
+    if (k == LogicalKeyboardKey.arrowLeft) {
+      if (i > 0) nodes[i - 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowRight) {
+      if (i < nodes.length - 1) {
+        nodes[i + 1].requestFocus();
+      } else {
+        widget.onExit();
+      }
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowDown) {
+      // Vers le contenu de la page ouverte (réglages / recherche) ou vers la barre.
+      if (widget.current == AppTab.settings || widget.current == AppTab.search) {
+        widget.onExit();
+      } else {
+        _currentRail.requestFocus();
+      }
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowUp) return KeyEventResult.handled;
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Le focus reste dans le menu aux extrémités et y entre sur l'onglet actif.
-    return RowFocusTrap(
-      remember: false,
-      preferred: tabNodes[current],
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Design.gutter, 38, Design.gutter, 0),
-        child: Row(children: [
-          _RoundButton(
-              icon: Icons.settings_outlined,
-              onSelect: onSettings,
-              selected: current == AppTab.settings,
-              focusNode: tabNodes[AppTab.settings]),
-          const SizedBox(width: 16),
-          _RoundButton(
-              icon: Icons.search_rounded,
-              onSelect: onSearch,
-              selected: current == AppTab.search,
-              focusNode: tabNodes[AppTab.search]),
-          const Spacer(),
-          for (final t in mainTabs) ...[
-            _NavItem(tab: t, selected: t == current, onSelect: () => onTab(t), focusNode: tabNodes[t]),
-            if (t != mainTabs.last) const SizedBox(width: 18),
-          ],
-          const Spacer(),
-          SizedBox(
-            width: 150,
-            height: 64,
-            child: NetImage(logo, asset: Logos.crtv, fit: BoxFit.contain, placeholder: const _TextLogo()),
-          ),
-        ]),
+    final w = widget;
+    const left = Design.gutter + TopNav.railOffset + 11;
+    return Stack(clipBehavior: Clip.none, children: [
+      // Réglages + recherche
+      Positioned(
+        left: left,
+        top: 47,
+        child: Focus(
+          focusNode: _top,
+          onKeyEvent: _topKey,
+          child: Row(children: [
+            _RoundButton(
+                icon: Icons.settings_outlined,
+                onSelect: w.onSettings,
+                selected: w.current == AppTab.settings,
+                focusNode: w.tabNodes[AppTab.settings]),
+            const SizedBox(width: 15),
+            _RoundButton(
+                icon: Icons.search_rounded,
+                onSelect: w.onSearch,
+                selected: w.current == AppTab.search,
+                focusNode: w.tabNodes[AppTab.search]),
+          ]),
+        ),
       ),
-    );
+      // Logo
+      Positioned(
+        right: TopNav.railOffset,
+        top: 40,
+        child: SizedBox(
+          width: 150,
+          height: 70,
+          child: NetImage(w.logo, asset: Logos.crtv, fit: BoxFit.contain, placeholder: const _TextLogo()),
+        ),
+      ),
+      // Barre d'onglets verticale
+      Positioned(
+        left: 44,
+        top: 187,
+        child: Focus(
+          focusNode: _rail,
+          onKeyEvent: _railKey,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                width: 44,
+                color: const Color(0x59000000),
+                child: Column(children: [
+                  for (final t in mainTabs)
+                    _RailItem(tab: t, selected: t == w.current, onSelect: () => w.onTab(t), focusNode: w.tabNodes[t]),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -102,19 +219,12 @@ class _TextLogo extends StatelessWidget {
 /// Fond « verre dépoli » des boutons du menu : flou de l'arrière-plan,
 /// voile translucide et léger reflet, sans bordure.
 class _Glass extends StatelessWidget {
-  const _Glass(
-      {required this.focused,
-      required this.selected,
-      required this.radius,
-      required this.child,
-      this.width,
-      this.padding});
+  const _Glass({required this.focused, required this.selected, required this.radius, required this.child, this.width});
   final bool focused;
   final bool selected;
   final BorderRadius radius;
   final Widget child;
   final double? width;
-  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +241,6 @@ class _Glass extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           width: width,
           height: width ?? 56,
-          padding: padding,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: radius,
@@ -176,14 +285,16 @@ class _RoundButton extends StatelessWidget {
           focused: f,
           selected: selected,
           width: 60,
-          radius: BorderRadius.circular(8),
+          radius: BorderRadius.circular(30),
           child: Icon(icon, size: 32, color: selected && !f ? AppColors.focus : AppColors.text),
         ),
       );
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.tab, required this.selected, required this.onSelect, this.focusNode});
+/// Icône de la barre verticale : trait rouge sous l'onglet actif ;
+/// au focus, fond clair, icône jaune et nom de l'onglet affiché à droite.
+class _RailItem extends StatelessWidget {
+  const _RailItem({required this.tab, required this.selected, required this.onSelect, this.focusNode});
   final AppTab tab;
   final bool selected;
   final VoidCallback onSelect;
@@ -196,20 +307,26 @@ class _NavItem extends StatelessWidget {
         // La page change dès que l'onglet reçoit le focus (pas besoin d'OK).
         onFocus: onSelect,
         reveal: false,
-        builder: (_, f) {
-          final color = selected && !f ? AppColors.focus : AppColors.text;
-          return _Glass(
-            focused: f,
-            selected: selected,
-            radius: BorderRadius.circular(8),
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(tab.icon, size: 28, color: color),
-              const SizedBox(width: 12),
-              Text(tab.label, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: color)),
-            ]),
-          );
-        },
+        builder: (_, f) => Stack(clipBehavior: Clip.none, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 44,
+            height: 80,
+            alignment: Alignment.center,
+            color: f ? const Color(0x26FFFFFF) : Colors.transparent,
+            child: Icon(tab.icon, size: 28, color: f ? AppColors.focus : AppColors.text),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 150),
+              opacity: selected ? 1 : 0,
+              child: Container(height: 2, color: AppColors.accent),
+            ),
+          ),
+        ]),
       );
 }
 

@@ -8,6 +8,7 @@ import '../../services/radio_player.dart';
 import '../theme.dart';
 import '../widgets/chrome.dart';
 import '../widgets/common.dart';
+import '../widgets/focusable.dart';
 import '../widgets/mini_player.dart';
 import 'audios_screen.dart';
 import 'guide_screen.dart';
@@ -33,7 +34,7 @@ class _ShellState extends State<Shell> {
   AppTab _tab = AppTab.home;
   final _navNode = FocusNode(debugLabel: 'nav', canRequestFocus: false, skipTraversal: true);
   late final Map<AppTab, FocusNode> _tabNodes = {
-    for (final t in AppTab.values) t: FocusNode(debugLabel: 'tab-${t.name}'),
+    for (final t in AppTab.values) t: FocusNode(debugLabel: 'tab-${t.name}', skipTraversal: true),
   };
 
   /// Mini-lecteur radio (en bas à droite, hors onglet Audios).
@@ -69,7 +70,7 @@ class _ShellState extends State<Shell> {
 
   void _leaveBar() {
     final last = _lastContent;
-    if (last != null && last.context != null && last.canRequestFocus) {
+    if (last != null && (last.context?.mounted ?? false) && last.canRequestFocus) {
       last.requestFocus();
     } else {
       _tabNodes[_tab]!.requestFocus();
@@ -117,7 +118,10 @@ class _ShellState extends State<Shell> {
     _tabTimer?.cancel();
     if (t == _tab) return;
     _tabTimer = Timer(const Duration(milliseconds: 220), () {
-      if (mounted && t != _tab) setState(() => _tab = t);
+      if (mounted && t != _tab) {
+        _lastContent = null;
+        setState(() => _tab = t);
+      }
     });
   }
 
@@ -172,6 +176,32 @@ class _ShellState extends State<Shell> {
         _tabNodes[_tab]!.requestFocus();
       }
     });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// ← sans voisin à gauche dans le contenu : entre dans le menu.
+  KeyEventResult _contentKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
+    final cur = FocusManager.instance.primaryFocus;
+    if (cur != null && cur.focusInDirection(TraversalDirection.left)) return KeyEventResult.handled;
+    _enterNav();
+    return KeyEventResult.handled;
+  }
+
+  /// Entrée dans le menu : sur l'onglet actif (la page ne change pas).
+  void _enterNav() {
+    _tabTimer?.cancel();
+    _tabNodes[_tab]!.requestFocus();
+  }
+
+  /// Sortie du menu (→) : dernier élément du contenu, sinon le premier.
+  void _leaveNav() {
+    final last = _lastContent;
+    if (last != null && (last.context?.mounted ?? false) && last.canRequestFocus) {
+      last.requestFocus();
+    } else {
+      _focusFirstContent();
+    }
   }
 
   Widget _body() {
@@ -223,16 +253,15 @@ class _ShellState extends State<Shell> {
             Positioned.fill(
               child: Focus(
                 focusNode: _contentNode,
-                child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
+                onKeyEvent: _contentKey,
+                child: EdgeEscape(onLeft: _enterNav, child: KeyedSubtree(key: ValueKey(_tab), child: _body())),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
+            Positioned.fill(
               child: Focus(
                 focusNode: _navNode,
                 child: TopNav(
+                  onExit: _leaveNav,
                   current: _tab,
                   tabNodes: _tabNodes,
                   logo: AppData.logo,
@@ -243,7 +272,7 @@ class _ShellState extends State<Shell> {
               ),
             ),
             Positioned(
-              left: hintsRight ? null : Design.gutter - 10,
+              left: hintsRight ? null : Design.gutter + TopNav.railOffset - 10,
               right: hintsRight ? Design.gutter - 40 : null,
               bottom: 34,
               child: IgnorePointer(child: KeyHints(okLabel: hints.ok)),
@@ -278,7 +307,7 @@ class TabBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top, bottom: Design.hintsHeight),
+        padding: EdgeInsets.only(top: top, bottom: Design.hintsHeight, left: TopNav.railOffset),
         child: ClipRect(child: child),
       );
 }
