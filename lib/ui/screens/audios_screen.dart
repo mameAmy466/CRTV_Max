@@ -356,7 +356,7 @@ class _AudioTile extends StatelessWidget {
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          width: RowCardWidth.of(context) ?? 482,
+          width: 482,
           height: 268,
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 26),
           decoration: BoxDecoration(

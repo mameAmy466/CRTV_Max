@@ -184,7 +184,7 @@ class HRow extends StatefulWidget {
     this.trapLeftEdge = true,
     this.preferred,
     this.alignStart = true,
-    this.perScreen = 4,
+    this.perScreen,
   });
   final List<Widget> children;
   final double height;

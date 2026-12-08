@@ -97,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: 'Les directs TV',
                       child: HRow(
                         height: 250,
+                        perScreen: 4,
                         children: [
                           for (final c in channels) LiveChannelCard(channel: c, onSelect: () => Go.channel(context, c)),
                         ],

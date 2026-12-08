@@ -114,7 +114,6 @@ class LandscapeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = RowCardWidth.of(context) ?? this.width;
     return TvFocusable(
       autofocus: autofocus,
       onSelect: onSelect,
