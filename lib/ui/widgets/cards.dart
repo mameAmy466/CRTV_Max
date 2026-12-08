@@ -169,6 +169,9 @@ class PortraitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasMeta = (duration?.isNotEmpty ?? false) || (date?.isNotEmpty ?? false);
+    // Rangée « 4 par écran » (Promo d'antenne) : carte élargie, hauteur d'image inchangée.
+    final width = RowCardWidth.of(context) ?? this.width;
+    final imageHeight = this.width * 16 / 9;
     return TvFocusable(
       onSelect: onSelect,
       builder: (context, f) => FocusFrame(
@@ -177,7 +180,7 @@ class PortraitCard extends StatelessWidget {
           width: width,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             SizedBox(
-              height: width * 16 / 9 - (f ? 0 : 0),
+              height: imageHeight,
               child: Stack(fit: StackFit.expand, children: [
                 NetImage(image),
                 if (f)

@@ -90,7 +90,6 @@ class _LiveScreenState extends State<LiveScreen> {
                   const SizedBox(height: 20),
                   HRow(
                     height: 290,
-                    perScreen: 4,
                     spacing: 22,
                     padding: const EdgeInsets.symmetric(horizontal: 96),
                     children: [
