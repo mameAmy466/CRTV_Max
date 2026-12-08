@@ -32,7 +32,10 @@ class _SearchScreenState extends State<SearchScreen> {
   String _q = '';
   _Kind _kind = _Kind.videos;
   Timer? _debounce;
-  Future<List<SearchHit>>? _results;
+  late Future<List<SearchHit>> _results = _suggest();
+
+  /// Sans saisie : les derniers contenus de l'onglet, pour ne jamais laisser la page vide.
+  bool get _suggesting => _q.trim().length < 2;
 
   static const _keys = [
     'A',
@@ -82,7 +85,21 @@ class _SearchScreenState extends State<SearchScreen> {
   void _run() {
     if (!mounted) return;
     final q = _q.trim();
-    setState(() => _results = q.length < 2 ? null : _search(q));
+    setState(() => _results = q.length < 2 ? _suggest() : _search(q));
+  }
+
+  Future<List<SearchHit>> _suggest() async {
+    switch (_kind) {
+      case _Kind.articles:
+        final p = await api.news(limit: 12);
+        return [for (final n in p.items) SearchHit('news', n)];
+      case _Kind.videos:
+        final p = await api.videos(limit: 12);
+        return [for (final v in p.items) SearchHit('video', v)];
+      case _Kind.podcasts:
+        final p = await api.audios(limit: 12);
+        return [for (final a in p.items) SearchHit('audio', a)];
+    }
   }
 
   Future<List<SearchHit>> _search(String q) async {
@@ -212,12 +229,6 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _resultsView() {
-    if (_results == null) {
-      return const Align(
-        alignment: Alignment.topLeft,
-        child: Text('Saisissez au moins 2 caractères.', style: TextStyle(fontSize: 26, color: AppColors.textMuted)),
-      );
-    }
     return FutureBuilder<List<SearchHit>>(
       future: _results,
       builder: (context, snap) {
@@ -226,7 +237,12 @@ class _SearchScreenState extends State<SearchScreen> {
         }
         final hits = snap.data ?? const <SearchHit>[];
         if (hits.isEmpty) {
-          return Text(snap.hasError ? 'La recherche a échoué.' : 'Aucun résultat dans ${_kind.label} pour « $_q ».',
+          return Text(
+              snap.hasError
+                  ? (_suggesting ? 'Impossible de charger les ${_kind.label.toLowerCase()}.' : 'La recherche a échoué.')
+                  : _suggesting
+                      ? 'Aucun contenu dans ${_kind.label}.'
+                      : 'Aucun résultat dans ${_kind.label} pour « $_q ».',
               style: const TextStyle(fontSize: 26, color: AppColors.textMuted));
         }
         final big = hits.take(2).toList();
@@ -234,7 +250,10 @@ class _SearchScreenState extends State<SearchScreen> {
         return SingleChildScrollView(
           clipBehavior: Clip.none,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_kind.label} · ${hits.length} résultat${hits.length > 1 ? 's' : ''}',
+            Text(
+                _suggesting
+                    ? '${_kind.label} · À découvrir'
+                    : '${_kind.label} · ${hits.length} résultat${hits.length > 1 ? 's' : ''}',
                 style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w500)),
             const SizedBox(height: 28),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
