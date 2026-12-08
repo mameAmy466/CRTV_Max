@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/app_data.dart';
 import '../../services/radio_player.dart';
+import '../actions.dart';
 import '../theme.dart';
 import '../widgets/chrome.dart';
 import '../widgets/common.dart';
@@ -204,6 +205,22 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// « Ouvrir » sur le mini-lecteur :
+  /// - direct radio → lecteur plein écran de la station ;
+  /// - replay radio → page Audios, focus sur le lecteur (Écouter / Pause).
+  void _openRadio() {
+    final t = _radio.track;
+    if (t == null) return;
+    _tabTimer?.cancel();
+    if (t.live && t.id.startsWith('l:')) {
+      Go.channelSlug(context, t.id.substring(2), channelName: t.channelName, radio: true);
+      return;
+    }
+    _lastContent = null;
+    setState(() => _tab = AppTab.audios);
+    _focusFirstContent();
+  }
+
   Widget _body() {
     switch (_tab) {
       case AppTab.home:
@@ -285,10 +302,7 @@ class _ShellState extends State<Shell> {
                   focusNode: _barNode,
                   child: MiniPlayerBar(
                     onLeaveUp: _leaveBar,
-                    onOpen: () {
-                      setState(() => _tab = AppTab.audios);
-                      _tabNodes[AppTab.audios]!.requestFocus();
-                    },
+                    onOpen: _openRadio,
                   ),
                 ),
               ),

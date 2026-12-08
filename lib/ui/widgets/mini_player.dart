@@ -53,7 +53,7 @@ class MiniPlayerBar extends StatelessWidget {
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
-                width: 640,
+                width: 700,
                 height: 76,
                 padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
                 decoration: BoxDecoration(
@@ -123,6 +123,11 @@ class MiniPlayerBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
+                    // Ouvrir le lecteur (plein écran pour un direct, page Audios pour un replay).
+                    if (onOpen != null) ...[
+                      _MiniButton(icon: Icons.open_in_full_rounded, onSelect: onOpen!),
+                      const SizedBox(width: 10),
+                    ],
                     _MiniButton(
                       icon: p.loading ? null : (p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                       onSelect: p.toggle,
