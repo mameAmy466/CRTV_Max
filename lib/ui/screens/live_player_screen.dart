@@ -10,6 +10,7 @@ import '../../services/radio_player.dart';
 import '../../services/app_data.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/first_frame.dart';
 import '../widgets/focusable.dart';
 
 /// Lecteur plein écran des directs (TV et radio).
@@ -327,7 +328,11 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
           child: Stack(fit: StackFit.expand, children: [
             // Image : vidéo, ou visuel pour la radio / pendant la connexion.
             if (ready && !radio)
-              Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)))
+              FirstFrame(
+                controller: c,
+                placeholder: _Backdrop(channel: _ch, radio: radio),
+                child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+              )
             else
               _Backdrop(channel: _ch, radio: radio),
             // Voile sous les contrôles

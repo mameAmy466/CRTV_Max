@@ -11,6 +11,7 @@ import '../../services/resume_store.dart';
 import '../../utils/format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/first_frame.dart';
 import '../widgets/focusable.dart';
 
 /// Demande de lecture : la résolution de l'URL est différée car les URLs sont signées
@@ -281,7 +282,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(fit: StackFit.expand, children: [
             if (r.audioOnly || !ready) _Artwork(request: r),
             if (ready && !r.audioOnly)
-              Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+              FirstFrame(
+                controller: c,
+                placeholder: _Artwork(request: r),
+                child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+              ),
             // Voile sombre sous les commandes.
             IgnorePointer(
               child: AnimatedOpacity(

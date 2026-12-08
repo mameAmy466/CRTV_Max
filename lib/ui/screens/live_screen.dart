@@ -9,6 +9,7 @@ import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/first_frame.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
@@ -246,13 +247,21 @@ class _LivePreviewState extends State<LivePreview> {
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black),
           if (ready && !ch.isRadio)
-            FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(
-                width: c.value.size.width,
-                height: c.value.size.height,
-                child: VideoPlayer(c),
+            FirstFrame(
+              controller: c,
+              placeholder: Opacity(
+                opacity: .6,
+                child: NetImage(slot?.showPoster ?? ch.logo,
+                    asset: slot?.showPoster == null ? ch.assetLogo : null, fit: BoxFit.cover),
+              ),
+              child: FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox(
+                  width: c.value.size.width,
+                  height: c.value.size.height,
+                  child: VideoPlayer(c),
+                ),
               ),
             )
           else
