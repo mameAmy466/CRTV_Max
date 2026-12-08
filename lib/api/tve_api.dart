@@ -238,12 +238,13 @@ class TveApi {
     return Uri.parse('${AppConfig.newsBaseUrl}$path').replace(queryParameters: params);
   }
 
-  Future<Paged<News>> news({String? category, int limit = 20, String? cursor}) async {
+  Future<Paged<News>> news({String? category, String? search, int limit = 20, String? cursor}) async {
     final page = int.tryParse(cursor ?? '') ?? 1;
     final body = await _getUri(_wp('/posts', {
       'per_page': limit.clamp(1, 100),
       'page': page,
       'categories': category,
+      'search': search,
       '_embed': 'wp:featuredmedia,wp:term',
     }));
     final items = body is List

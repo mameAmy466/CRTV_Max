@@ -21,8 +21,16 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
+/// Onglets de la recherche.
+enum _Kind { articles, videos, podcasts }
+
+extension on _Kind {
+  String get label => const {_Kind.articles: 'Articles', _Kind.videos: 'Vidéos', _Kind.podcasts: 'Podcasts'}[this]!;
+}
+
 class _SearchScreenState extends State<SearchScreen> {
   String _q = '';
+  _Kind _kind = _Kind.videos;
   Timer? _debounce;
   Future<List<SearchHit>>? _results;
 
@@ -68,10 +76,32 @@ class _SearchScreenState extends State<SearchScreen> {
   void _set(String q) {
     setState(() => _q = q);
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), () {
-      if (!mounted) return;
-      setState(() => _results = _q.trim().length < 2 ? null : api.search(_q.trim()));
-    });
+    _debounce = Timer(const Duration(milliseconds: 450), _run);
+  }
+
+  void _run() {
+    if (!mounted) return;
+    final q = _q.trim();
+    setState(() => _results = q.length < 2 ? null : _search(q));
+  }
+
+  Future<List<SearchHit>> _search(String q) async {
+    switch (_kind) {
+      case _Kind.articles:
+        // Les articles viennent du site d'actualités (WordPress).
+        final p = await api.news(search: q, limit: 20);
+        return [for (final n in p.items) SearchHit('news', n)];
+      case _Kind.videos:
+        return api.search(q, types: const ['video', 'show']);
+      case _Kind.podcasts:
+        return api.search(q, types: const ['audio']);
+    }
+  }
+
+  void _setKind(_Kind k) {
+    if (k == _kind) return;
+    setState(() => _kind = k);
+    _run();
   }
 
   @override
@@ -99,8 +129,21 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(96, 10, 96, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Que souhaitez-vous regarder ?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w400)),
-          const SizedBox(height: 36),
+          Row(children: [
+            const Expanded(
+              child: Text('Que souhaitez-vous regarder ?',
+                  maxLines: 1, style: TextStyle(fontSize: 58, fontWeight: FontWeight.w500)),
+            ),
+            RowFocusTrap(
+              child: Row(children: [
+                for (final k in _Kind.values) ...[
+                  if (k != _Kind.values.first) const SizedBox(width: 24),
+                  _KindTab(label: k.label, selected: k == _kind, onSelect: () => _setKind(k)),
+                ],
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 30),
           Container(
             height: 80,
             padding: const EdgeInsets.symmetric(horizontal: 26),
@@ -159,7 +202,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 130),
+              const SizedBox(width: 66),
               Expanded(child: _resultsView()),
             ]),
           ),
@@ -183,7 +226,7 @@ class _SearchScreenState extends State<SearchScreen> {
         }
         final hits = snap.data ?? const <SearchHit>[];
         if (hits.isEmpty) {
-          return Text(snap.hasError ? 'La recherche a échoué.' : 'Aucun résultat pour « $_q ».',
+          return Text(snap.hasError ? 'La recherche a échoué.' : 'Aucun résultat dans ${_kind.label} pour « $_q ».',
               style: const TextStyle(fontSize: 26, color: AppColors.textMuted));
         }
         final big = hits.take(2).toList();
@@ -191,8 +234,8 @@ class _SearchScreenState extends State<SearchScreen> {
         return SingleChildScrollView(
           clipBehavior: Clip.none,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Résultats · ${hits.length} résultat${hits.length > 1 ? 's' : ''}',
-                style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
+            Text('${_kind.label} · ${hits.length} résultat${hits.length > 1 ? 's' : ''}',
+                style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w500)),
             const SizedBox(height: 28),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (var i = 0; i < big.length; i++) ...[
@@ -341,4 +384,34 @@ class _RowHit extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Onglet Articles / Vidéos / Podcasts : fond vert quand il est choisi.
+class _KindTab extends StatelessWidget {
+  const _KindTab({required this.label, required this.selected, required this.onSelect});
+  final String label;
+  final bool selected;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) => TvFocusable(
+        outline: true,
+        reveal: false,
+        onSelect: onSelect,
+        builder: (_, f) => AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF1A4030) : const Color(0x0DFFFFFF),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                  color: selected || f ? AppColors.text : AppColors.textMuted)),
+        ),
+      );
 }
