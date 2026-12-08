@@ -7,6 +7,7 @@ import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'news_screen.dart' show FilterChipTv;
 import 'shell.dart';
@@ -42,7 +43,16 @@ class _GuideScreenState extends State<GuideScreen> {
         future: _channels,
         builder: (context, snap) {
           if (snap.hasError) return const ErrorPanel(message: 'Impossible de charger le guide.');
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
+          if (!snap.hasData) {
+            return const Padding(
+              padding: EdgeInsets.fromLTRB(96, 20, 96, 110),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 360, child: SkeletonList(count: 8, itemHeight: 84, thumb: false)),
+                SizedBox(width: 40),
+                Expanded(child: Padding(padding: EdgeInsets.only(top: 170), child: SkeletonList(itemHeight: 92))),
+              ]),
+            );
+          }
           final channels = snap.data!;
           if (channels.isEmpty) return const EmptyPanel('Aucune chaîne.');
           final ch = _channel ?? channels.first;
@@ -89,6 +99,7 @@ class _GuideScreenState extends State<GuideScreen> {
                   const SizedBox(height: 26),
                   Expanded(
                     child: AsyncView<List<ScheduleSlot>>(
+                      loading: const SkeletonList(itemHeight: 92),
                       key: ValueKey('${ch.slug}-$_day'),
                       load: () => api.schedule(channel: ch.slug, date: isoDate(_today.add(Duration(days: _day)))),
                       isEmpty: (l) => l.isEmpty,

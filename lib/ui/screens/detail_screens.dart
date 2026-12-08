@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/cards.dart';
 import '../widgets/chrome.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'video_screen.dart';
 
@@ -25,6 +26,7 @@ class ShowScreen extends StatelessWidget {
     return SubPage(
       okLabel: 'Lire le programme',
       child: AsyncView<Show>(
+        loading: const SkeletonPage(),
         load: () => preview != null ? Future.value(preview) : api.show(slug),
         builder: (context, show) => show.isRadio ? _ShowBody(show: show) : _TvShowBody(show: show),
       ),
@@ -225,10 +227,13 @@ class _TvShowBodyState extends State<_TvShowBody> {
                   ],
                   const SizedBox(height: 40),
                   if (loading)
-                    const SizedBox(
-                        height: 72,
-                        child: Align(
-                            alignment: Alignment.centerLeft, child: CircularProgressIndicator(color: AppColors.focus)))
+                    const Shimmer(
+                      child: Row(children: [
+                        SkeletonBox(width: 300, height: 72, radius: 8),
+                        SizedBox(width: 26),
+                        SkeletonBox(width: 280, height: 72, radius: 8),
+                      ]),
+                    )
                   else
                     Row(children: [
                       if (cur != null) ...[
@@ -404,6 +409,7 @@ class NewsScreen extends StatelessWidget {
     return SubPage(
       okLabel: 'Défiler',
       child: AsyncView<News>(
+        loading: const SkeletonPage(visual: false, padding: EdgeInsets.fromLTRB(160, 90, 160, 0)),
         load: () => api.newsItem(news.slug),
         builder: (context, n) => _NewsBody(news: n),
       ),

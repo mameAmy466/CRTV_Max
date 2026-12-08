@@ -10,6 +10,7 @@ import '../actions.dart';
 import '../theme.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
 import 'video_screen.dart';
@@ -88,6 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     message: 'Impossible de joindre le service CRTV.\nVérifiez votre connexion Internet.',
                     onRetry: () => setState(() => _channels = _loadChannels(force: true)),
                   ),
+                // Chargement : squelette de l'écran d'accueil.
+                if (channels.isEmpty && !snap.hasError)
+                  const SkeletonPage(visual: false, padding: EdgeInsets.fromLTRB(120, 40, 0, 0)),
                 if (featured != null) RevealScope(child: _Hero(channel: featured)),
                 if (channels.isNotEmpty)
                   RevealScope(
@@ -276,6 +280,8 @@ class _NewsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AsyncView<Paged<News>>(
         compact: true,
+        loading: const SkeletonRow(
+            cardWidth: 416, cardHeight: 252, caption: false, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: () => api.news(limit: 12),
         isEmpty: (p) => p.items.isEmpty,
         builder: (context, p) => RevealScope(
@@ -475,6 +481,8 @@ class _CapsulesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AsyncView<List<_Capsule>>(
         compact: true,
+        loading: const SkeletonRow(
+            cardWidth: 395, cardHeight: 533, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: _load,
         isEmpty: (l) => l.isEmpty,
         builder: (context, list) => RevealScope(
@@ -515,6 +523,8 @@ class _PromoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AsyncView<Paged<Show>>(
         compact: true,
+        loading: const SkeletonRow(
+            cardWidth: 395, cardHeight: 533, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: () => api.shows(featured: true, kind: 'tv', limit: 20),
         isEmpty: (p) => p.items.isEmpty,
         builder: (context, p) => RevealScope(

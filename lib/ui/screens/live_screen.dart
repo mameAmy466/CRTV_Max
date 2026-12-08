@@ -9,6 +9,7 @@ import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
 
@@ -51,7 +52,7 @@ class _LiveScreenState extends State<LiveScreen> {
               onRetry: () => setState(() => _future = _load()),
             );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
+          if (!snap.hasData) return const SkeletonPage(visualFirst: true, padding: EdgeInsets.fromLTRB(96, 20, 0, 0));
           final channels = snap.data!;
           if (channels.isEmpty) return const EmptyPanel('Aucune chaîne disponible.');
           final sel = _selected ?? channels.firstWhere((c) => !c.isRadio, orElse: () => channels.first);

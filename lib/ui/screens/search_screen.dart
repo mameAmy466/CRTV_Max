@@ -8,6 +8,7 @@ import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
 import 'video_screen.dart';
@@ -178,7 +179,7 @@ class _SearchScreenState extends State<SearchScreen> {
       future: _results,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Align(alignment: Alignment.topCenter, child: CircularProgressIndicator(color: AppColors.focus));
+          return const SkeletonList(count: 5, itemHeight: 104);
         }
         final hits = snap.data ?? const <SearchHit>[];
         if (hits.isEmpty) {

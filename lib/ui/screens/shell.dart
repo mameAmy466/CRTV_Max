@@ -56,6 +56,7 @@ class _ShellState extends State<Shell> {
     FocusManager.instance.addListener(_trackFocus);
     _radio.addListener(_onRadio);
     HardwareKeyboard.instance.addHandler(_mediaKey);
+    HardwareKeyboard.instance.addHandler(_noFocusKey);
   }
 
   void _trackFocus() {
@@ -82,6 +83,25 @@ class _ShellState extends State<Shell> {
   }
 
   /// Touches média de la télécommande : contrôlent la radio quand aucun lecteur n'est ouvert.
+  /// Page encore en chargement (squelette, rien de focalisable) : les flèches
+  /// donnent le focus au menu.
+  bool _noFocusKey(KeyEvent e) {
+    if (e is! KeyDownEvent) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    final k = e.logicalKey;
+    if (k != LogicalKeyboardKey.arrowLeft &&
+        k != LogicalKeyboardKey.arrowRight &&
+        k != LogicalKeyboardKey.arrowUp &&
+        k != LogicalKeyboardKey.arrowDown) {
+      return false;
+    }
+    final cur = FocusManager.instance.primaryFocus;
+    if (cur != null && cur is! FocusScopeNode) return false;
+    if (_firstContent() != null) return false;
+    _tabNodes[_tab]!.requestFocus();
+    return true;
+  }
+
   bool _mediaKey(KeyEvent e) {
     if (e is! KeyDownEvent || !_radio.active) return false;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
@@ -104,6 +124,7 @@ class _ShellState extends State<Shell> {
     FocusManager.instance.removeListener(_trackFocus);
     _radio.removeListener(_onRadio);
     HardwareKeyboard.instance.removeHandler(_mediaKey);
+    HardwareKeyboard.instance.removeHandler(_noFocusKey);
     _tabTimer?.cancel();
     _contentNode.dispose();
     _barNode.dispose();

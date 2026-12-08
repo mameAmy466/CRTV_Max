@@ -97,6 +97,7 @@ class _ResumeRow extends StatelessWidget {
     if (!AppSettings.instance.resume.value) return const SizedBox.shrink();
     return AsyncView<List<ResumeEntry>>(
       compact: true,
+      loading: const SizedBox.shrink(),
       load: ResumeStore.all,
       isEmpty: (l) => l.isEmpty,
       builder: (context, list) => RevealScope(

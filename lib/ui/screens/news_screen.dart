@@ -6,6 +6,7 @@ import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
 
@@ -48,6 +49,10 @@ class _NewsListScreenState extends State<NewsListScreen> {
           const SizedBox(height: 44),
           AsyncView<Paged<News>>(
             key: ValueKey(_category),
+            loading: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 96),
+              child: SkeletonGrid(aspect: 416 / 252),
+            ),
             load: () => api.news(category: _category, limit: 40),
             isEmpty: (p) => p.items.isEmpty,
             empty: const EmptyPanel('Aucune actualité pour le moment.', icon: Icons.newspaper_outlined),

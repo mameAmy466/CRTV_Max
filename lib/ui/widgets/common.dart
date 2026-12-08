@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../api/tve_api.dart';
 import '../theme.dart';
 import 'focusable.dart';
+import 'skeleton.dart';
 
 /// Met l'application à l'échelle d'un canevas 1920×1080 quelle que soit la résolution
 /// (Android TV rend souvent en 960×540 dp).
@@ -340,14 +341,13 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
       future: _future,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
+          // Squelette (formes grises animées) à la place du contenu.
           return widget.loading ??
               (widget.compact
-                  ? const SizedBox(height: 4)
-                  : const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(60),
-                        child: CircularProgressIndicator(color: AppColors.focus),
-                      ),
+                  ? const SkeletonRow()
+                  : const Padding(
+                      padding: EdgeInsets.fromLTRB(96, 20, 96, 0),
+                      child: SkeletonGrid(),
                     ));
         }
         if (snap.hasError) {

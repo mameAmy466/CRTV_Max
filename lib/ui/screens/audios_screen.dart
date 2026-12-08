@@ -9,6 +9,7 @@ import '../../services/radio_player.dart';
 import '../logos.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
 
@@ -80,7 +81,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) return const ErrorPanel(message: 'Impossible de charger les audios.');
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: AppColors.focus));
+          if (!snap.hasData) return const SkeletonPage(visual: false, padding: EdgeInsets.fromLTRB(107, 10, 0, 0));
           final (channels, audios) = snap.data!;
           final playing = _player.playing;
           return SectionScroll(
