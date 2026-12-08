@@ -63,7 +63,7 @@ class _LiveScreenState extends State<LiveScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 96),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 768, child: _LivePreview(key: ValueKey(sel.slug), channel: sel)),
+                    SizedBox(width: 768, child: LivePreview(key: ValueKey(sel.slug), channel: sel)),
                     const SizedBox(width: 56),
                     Expanded(child: _NowInfo(channel: sel)),
                   ]),
@@ -161,15 +161,28 @@ class _NowInfo extends StatelessWidget {
 }
 
 /// Lecteur intégré (aperçu du direct) avec barre de commandes.
-class _LivePreview extends StatefulWidget {
-  const _LivePreview({super.key, required this.channel});
+class LivePreview extends StatefulWidget {
+  const LivePreview({
+    super.key,
+    required this.channel,
+    this.badge = '• DIRECT',
+    this.videoHeight = 310,
+    this.barHeight = 88,
+    this.backLabel = 'Retour aux directs',
+    this.playFocus,
+  });
+  final FocusNode? playFocus;
   final Channel channel;
+  final String badge;
+  final double videoHeight;
+  final double barHeight;
+  final String backLabel;
 
   @override
-  State<_LivePreview> createState() => _LivePreviewState();
+  State<LivePreview> createState() => _LivePreviewState();
 }
 
-class _LivePreviewState extends State<_LivePreview> {
+class _LivePreviewState extends State<LivePreview> {
   VideoPlayerController? _c;
   bool _failed = false;
   bool _muted = false;
@@ -228,7 +241,7 @@ class _LivePreviewState extends State<_LivePreview> {
     final slot = ch.now?.current ?? ch.now?.next;
     return Column(children: [
       SizedBox(
-        height: 310,
+        height: widget.videoHeight,
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black),
           if (ready && !ch.isRadio)
@@ -259,18 +272,20 @@ class _LivePreviewState extends State<_LivePreview> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(3)),
-              child: const Text('• DIRECT', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
+              child: Text(widget.badge, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400)),
             ),
           ),
         ]),
       ),
       Container(
-        height: 88,
+        height: widget.barHeight,
         color: const Color(0xFF13201A),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(children: [
           _IconBtn(
-              icon: ready && c.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, onSelect: _toggle),
+              focusNode: widget.playFocus,
+              icon: ready && c.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              onSelect: _toggle),
           const SizedBox(width: 10),
           _IconBtn(icon: _muted ? Icons.volume_off_outlined : Icons.volume_up_outlined, onSelect: _mute),
           const SizedBox(width: 24),
@@ -282,7 +297,7 @@ class _LivePreviewState extends State<_LivePreview> {
             filled: true,
             onSelect: () {
               _c?.pause();
-              Go.channel(context, ch, backLabel: 'Retour aux directs').then((_) {
+              Go.channel(context, ch, backLabel: widget.backLabel).then((_) {
                 if (mounted && AppSettings.instance.autoplay.value) _c?.play();
               });
             },
@@ -294,13 +309,15 @@ class _LivePreviewState extends State<_LivePreview> {
 }
 
 class _IconBtn extends StatelessWidget {
-  const _IconBtn({required this.icon, required this.onSelect, this.filled = false});
+  const _IconBtn({required this.icon, required this.onSelect, this.filled = false, this.focusNode});
+  final FocusNode? focusNode;
   final IconData icon;
   final VoidCallback onSelect;
   final bool filled;
 
   @override
   Widget build(BuildContext context) => TvFocusable(
+        focusNode: focusNode,
         outline: true,
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
