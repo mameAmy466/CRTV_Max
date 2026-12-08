@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/app_data.dart';
+import '../../services/background_open.dart';
 import '../../services/radio_player.dart';
 import '../actions.dart';
 import '../theme.dart';
@@ -64,6 +65,8 @@ class _ShellState extends State<Shell> {
   }
 
   void _onRadio() {
+    // Première lecture radio : autorisation pour rouvrir l'app depuis la carte du téléviseur.
+    if (_radio.playing) BackgroundOpen.askOnce(context);
     // Mini-lecteur fermé alors qu'il avait le focus : retour au contenu.
     if (!_radio.active && _barNode.hasFocus) _leaveBar();
     if (mounted) setState(() {});
