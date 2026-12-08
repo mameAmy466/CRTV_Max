@@ -482,6 +482,7 @@ class _CapsulesSection extends StatelessWidget {
             title: 'Capsules vidéos CRTVWeb',
             child: HRow(
               height: 720,
+              perScreen: 4,
               children: [
                 for (final c in list)
                   PortraitCard(
