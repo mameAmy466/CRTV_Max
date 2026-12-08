@@ -223,21 +223,25 @@ class _Grid extends StatelessWidget {
           isEmpty: (p) => p.items.isEmpty,
           empty: const EmptyPanel('Aucune vidéo dans cette catégorie.'),
           // Une rangée de 4 par section : chaque rangée se cale en haut en descendant.
-          builder: (context, p) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var start = 0; start < p.items.length; start += 4)
-              RevealScope(
-                alignment: 0,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final v in p.items.skip(start).take(4)) ...[
-                      if (v != p.items[start]) const SizedBox(width: 24),
-                      LandscapeCard(width: 405, title: v.title, image: v.thumbnail, onSelect: () => onOpen(v)),
-                    ],
-                  ]),
+          // 4 cartes par rangée, largeur adaptée à la place disponible.
+          builder: (context, p) => LayoutBuilder(builder: (context, box) {
+            final w = ((box.maxWidth - 3 * 24) / 4).floorToDouble();
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var start = 0; start < p.items.length; start += 4)
+                RevealScope(
+                  alignment: 0,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      for (final v in p.items.skip(start).take(4)) ...[
+                        if (v != p.items[start]) const SizedBox(width: 24),
+                        LandscapeCard(width: w, title: v.title, image: v.thumbnail, onSelect: () => onOpen(v)),
+                      ],
+                    ]),
+                  ),
                 ),
-              ),
-          ]),
+            ]);
+          }),
         ),
       );
 }
