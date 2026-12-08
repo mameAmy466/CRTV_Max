@@ -495,6 +495,9 @@ class _GuideScreenState extends State<GuideScreen> {
         width += left;
         left = 0;
       }
+      // Coupé net au bord droit : la case s'arrête au bord de la grille (coins
+      // arrondis, texte « … ») au lieu d'être tronquée au milieu d'une lettre.
+      if (left + width > gridW) width = gridW - left;
       if (width < 6) continue;
       final focused = r == _row && i == _col;
       cells.add(Positioned(
@@ -677,42 +680,53 @@ class _SlotCell extends StatelessWidget {
                     )
                   : const Icon(Icons.skip_next_rounded, size: 34))
           : null;
-      return AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: EdgeInsets.symmetric(horizontal: w < 90 ? 6 : 18),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: border, width: 3),
-        ),
+      final deco = BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: border, width: 3),
+      );
+      // Programme très étroit (bord de la frise, programme court, défilement en cours) :
+      // la case seule, sans texte, pour que rien ne déborde.
+      if (w < 48) return Container(decoration: deco);
+      final dim = past && !focused;
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        padding: EdgeInsets.symmetric(horizontal: w < 140 ? 10 : 18),
+        decoration: deco,
         child: Row(children: [
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(slot.showTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w500,
-                      color: airing && !focused
-                          ? AppColors.focus
-                          : past && !focused
-                              ? AppColors.textDim
-                              : AppColors.text,
-                    )),
-                if (w > 120) ...[
-                  const SizedBox(height: 6),
-                  Text('${slot.startLabel} – ${slot.endLabel}',
+            child: ClipRect(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(slot.showTitle,
                       maxLines: 1,
-                      overflow: TextOverflow.clip,
+                      overflow: TextOverflow.ellipsis,
                       softWrap: false,
-                      style: TextStyle(fontSize: 23, color: airing ? AppColors.text : AppColors.textMuted)),
+                      style: TextStyle(
+                        fontSize: 26,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: airing && !focused
+                            ? AppColors.focus
+                            : dim
+                                ? AppColors.textDim
+                                : AppColors.text,
+                      )),
+                  if (w > 110) ...[
+                    const SizedBox(height: 6),
+                    Text('${slot.startLabel} – ${slot.endLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                        style: TextStyle(
+                            fontSize: 24,
+                            height: 1.2,
+                            color: dim ? AppColors.textMuted : AppColors.text.withValues(alpha: .8))),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           if (icon != null) ...[const SizedBox(width: 10), icon],
