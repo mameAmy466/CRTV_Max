@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
+import '../../services/resume_store.dart';
+import '../../services/settings.dart';
 import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
@@ -21,9 +23,10 @@ class ShowScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SubPage(
+      okLabel: 'Lire le programme',
       child: AsyncView<Show>(
         load: () => preview != null ? Future.value(preview) : api.show(slug),
-        builder: (context, show) => _ShowBody(show: show),
+        builder: (context, show) => show.isRadio ? _ShowBody(show: show) : _TvShowBody(show: show),
       ),
     );
   }
@@ -107,6 +110,235 @@ class _ShowBody extends StatelessWidget {
 
   static String _day(String d) =>
       const {'mon': 'lun', 'tue': 'mar', 'wed': 'mer', 'thu': 'jeu', 'fri': 'ven', 'sat': 'sam', 'sun': 'dim'}[d] ?? d;
+}
+
+/// Fiche programme TV : rubrique, titre, infos, description, « Reprendre à … » /
+/// « Depuis le début », visuel à droite, puis « Autres éditions ».
+/// Les épisodes se lancent directement dans le lecteur.
+class _TvShowBody extends StatefulWidget {
+  const _TvShowBody({required this.show});
+  final Show show;
+
+  @override
+  State<_TvShowBody> createState() => _TvShowBodyState();
+}
+
+class _TvShowBodyState extends State<_TvShowBody> {
+  List<Video>? _episodes;
+  Object? _error;
+  ResumeEntry? _resume;
+  Video? _current;
+
+  Show get show => widget.show;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await api.videos(show: show.slug, limit: 40);
+      _episodes = p.items;
+    } catch (e) {
+      _error = e;
+    }
+    await _pickCurrent();
+  }
+
+  /// Épisode mis en avant : le dernier commencé (reprise), sinon le plus récent.
+  Future<void> _pickCurrent() async {
+    final eps = _episodes ?? const <Video>[];
+    ResumeEntry? resume;
+    Video? current;
+    if (AppSettings.instance.resume.value) {
+      for (final e in await ResumeStore.all()) {
+        final match = eps.where((v) => v.slug == e.slug);
+        if (match.isNotEmpty) {
+          resume = e;
+          current = match.first;
+          break;
+        }
+      }
+    }
+    current ??= eps.isNotEmpty ? eps.first : null;
+    if (!mounted) return;
+    setState(() {
+      _resume = resume;
+      _current = current;
+    });
+  }
+
+  Future<void> _play(Video v, {int? startAt}) async {
+    await Go.video(context, v, startAt: startAt);
+    await _pickCurrent();
+  }
+
+  Future<void> _playEpisode(Video v) async {
+    final r = AppSettings.instance.resume.value ? await ResumeStore.get(v.slug) : null;
+    if (!mounted) return;
+    await _play(v, startAt: r?.position);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = _current;
+    final r = _resume;
+    final category = show.categories.isNotEmpty ? show.categories.first.name : null;
+    final meta = [
+      if (cur != null) formatDuration(cur.duration),
+      'Français',
+      'HD',
+      'Tout public',
+    ].where((s) => s.isNotEmpty).toList();
+    final description = htmlToText(show.description ?? cur?.description);
+    final others = (_episodes ?? const <Video>[]).where((v) => v.slug != cur?.slug).toList();
+    final loading = _episodes == null && _error == null;
+    return SectionScroll(
+      padding: const EdgeInsets.fromLTRB(0, 70, 0, 120),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        RevealScope(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 11),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(height: 12),
+                  Text(
+                    [show.channel?.name, category].whereType<String>().join('  /  ').toUpperCase(),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 26),
+                  Text(show.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 58, fontWeight: FontWeight.w500, height: 1.1)),
+                  const SizedBox(height: 22),
+                  Text(meta.join('   •   '), style: const TextStyle(fontSize: 26, color: AppColors.textMuted)),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 30),
+                    Text(description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 28, color: AppColors.textDim, height: 1.45)),
+                  ],
+                  const SizedBox(height: 40),
+                  if (loading)
+                    const SizedBox(
+                        height: 72,
+                        child: Align(
+                            alignment: Alignment.centerLeft, child: CircularProgressIndicator(color: AppColors.focus)))
+                  else
+                    Row(children: [
+                      if (cur != null) ...[
+                        _ShowAction(
+                          autofocus: true,
+                          icon: Icons.play_arrow_outlined,
+                          label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
+                          onSelect: () => _play(cur, startAt: r?.position),
+                        ),
+                        const SizedBox(width: 26),
+                        _ShowAction(
+                          icon: Icons.replay_rounded,
+                          label: 'Depuis le début',
+                          onSelect: () => _play(cur),
+                        ),
+                      ],
+                      if (cur == null && show.channel != null)
+                        _ShowAction(
+                          autofocus: true,
+                          icon: Icons.live_tv_rounded,
+                          label: 'Regarder le direct',
+                          onSelect: () => Go.channelSlug(context, show.channel!.slug,
+                              channelName: show.channel!.name, artwork: show.logo),
+                        ),
+                    ]),
+                  if (r != null) ...[
+                    const SizedBox(height: 36),
+                    SizedBox(width: 776, child: ThinProgress(r.progress, height: 4)),
+                  ],
+                ]),
+              ),
+              const SizedBox(width: 60),
+              Container(
+                width: 864,
+                height: 486,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0x33FFFFFF), width: 2),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: NetImage(cur?.thumbnail ?? show.landscapeImage),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        if (others.isNotEmpty)
+          RevealScope(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 34),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: Design.gutter - 11),
+                  child: SectionHeader('Autres éditions'),
+                ),
+                HRow(
+                  height: 330,
+                  padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 15),
+                  spacing: 14,
+                  children: [
+                    for (final o in others)
+                      LandscapeCard(
+                        width: 414,
+                        title: o.title,
+                        image: o.thumbnail,
+                        onSelect: () => _playEpisode(o),
+                      ),
+                  ],
+                ),
+              ]),
+            ),
+          ),
+        if (_error != null && cur == null)
+          const Padding(
+            padding: EdgeInsets.only(top: 40),
+            child: EmptyPanel('Aucun épisode disponible pour le moment.'),
+          ),
+      ]),
+    );
+  }
+}
+
+class _ShowAction extends StatelessWidget {
+  const _ShowAction({required this.icon, required this.label, required this.onSelect, this.autofocus = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onSelect;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => TvFocusable(
+        outline: true,
+        autofocus: autofocus,
+        onSelect: onSelect,
+        builder: (_, f) => AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 72,
+          padding: const EdgeInsets.symmetric(horizontal: 30),
+          decoration: BoxDecoration(
+            color: f ? const Color(0xFF0A0F0C) : const Color(0xFF13211A),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 34),
+            const SizedBox(width: 14),
+            Text(label, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+      );
 }
 
 class _VideoEpisodes extends StatelessWidget {

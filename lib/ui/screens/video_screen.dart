@@ -17,8 +17,12 @@ class VideoScreen extends StatefulWidget {
   const VideoScreen({super.key, required this.video});
   final Video video;
 
-  static Future<void> open(BuildContext context, Video v) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => VideoScreen(video: v)));
+  /// Ouvre une vidéo : lecture directe dans le lecteur (reprise à la dernière position).
+  static Future<void> open(BuildContext context, Video v) async {
+    final r = AppSettings.instance.resume.value ? await ResumeStore.get(v.slug) : null;
+    if (!context.mounted) return;
+    await Go.video(context, v, startAt: r?.position);
+  }
 
   @override
   State<VideoScreen> createState() => _VideoScreenState();
