@@ -111,6 +111,7 @@ class _ResumeRow extends StatelessWidget {
             HRow(
               height: 190,
               spacing: 24,
+              perScreen: 4,
               padding: const EdgeInsets.symmetric(horizontal: 100),
               children: [
                 for (final e in list)
@@ -135,41 +136,47 @@ class _ResumeCard extends StatelessWidget {
   final VoidCallback onSelect;
 
   @override
-  Widget build(BuildContext context) => TvFocusable(
-        outline: true,
-        onSelect: onSelect,
-        builder: (_, f) => AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 574,
-          height: 184,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(children: [
-            SizedBox(
-                width: 236, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: NetImage(entry.thumbnail))),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(height: 8),
-                Text(entry.showTitle ?? entry.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w400)),
-                const Spacer(),
-                Text('${entry.remainingMinutes} min restantes',
-                    style: const TextStyle(fontSize: 26, color: AppColors.textDim)),
-                const SizedBox(height: 16),
-                ThinProgress(entry.progress),
-                const SizedBox(height: 18),
-              ]),
-            ),
-            const SizedBox(width: 10),
-          ]),
+  Widget build(BuildContext context) {
+    final w = RowCardWidth.of(context) ?? 574;
+    return TvFocusable(
+      outline: true,
+      onSelect: onSelect,
+      builder: (_, f) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: w,
+        height: 184,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(8),
         ),
-      );
+        child: Row(children: [
+          SizedBox(
+              width: w < 500 ? 150 : 236,
+              child: ClipRRect(borderRadius: BorderRadius.circular(6), child: NetImage(entry.thumbnail))),
+          SizedBox(width: w < 500 ? 16 : 20),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(height: 8),
+              Text(entry.showTitle ?? entry.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: w < 500 ? 25 : 31, fontWeight: FontWeight.w400)),
+              const Spacer(),
+              Text('${entry.remainingMinutes} min restantes',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: w < 500 ? 22 : 26, color: AppColors.textDim)),
+              const SizedBox(height: 16),
+              ThinProgress(entry.progress),
+              const SizedBox(height: 18),
+            ]),
+          ),
+          const SizedBox(width: 10),
+        ]),
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -194,6 +201,7 @@ class _Row extends StatelessWidget {
               HRow(
                 height: 340,
                 spacing: 14,
+                perScreen: 4,
                 padding: const EdgeInsets.symmetric(horizontal: 112),
                 children: [
                   for (final v in p.items)

@@ -141,9 +141,10 @@ class _VideoScreenState extends State<VideoScreen> {
                     child: SectionHeader('Autres éditions'),
                   ),
                   HRow(
-                    height: 330,
+                    height: 370,
                     padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 15),
                     spacing: 14,
+                    perScreen: 4,
                     children: [
                       for (final o in p.items.where((x) => x.slug != v.slug))
                         LandscapeCard(

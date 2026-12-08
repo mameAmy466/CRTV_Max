@@ -115,6 +115,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                     child: HRow(
                       height: 270,
                       spacing: 25,
+                      perScreen: 4,
                       children: [
                         for (final a in audios)
                           _AudioTile(
@@ -142,6 +143,7 @@ class _AudiosScreenState extends State<AudiosScreen> {
                       HRow(
                         height: 270,
                         spacing: 25,
+                        perScreen: 4,
                         children: [
                           for (final c in channels)
                             _AudioTile(
@@ -357,7 +359,7 @@ class _AudioTile extends StatelessWidget {
         onSelect: onSelect,
         builder: (_, f) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          width: 482,
+          width: RowCardWidth.of(context) ?? 482,
           height: 268,
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 26),
           decoration: BoxDecoration(
@@ -367,7 +369,7 @@ class _AudioTile extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
-                width: 180,
+                width: 150,
                 height: 66,
                 child: NetImage(logo,
                     asset: assetLogo,

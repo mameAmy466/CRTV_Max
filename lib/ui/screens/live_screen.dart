@@ -92,6 +92,7 @@ class _LiveScreenState extends State<LiveScreen> {
                   HRow(
                     height: 290,
                     spacing: 22,
+                    perScreen: 4,
                     padding: const EdgeInsets.symmetric(horizontal: 96),
                     children: [
                       for (var i = 0; i < channels.length; i++)
