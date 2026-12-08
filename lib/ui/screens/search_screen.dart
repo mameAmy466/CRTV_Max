@@ -247,8 +247,11 @@ class _SearchScreenState extends State<SearchScreen> {
         }
         final big = hits.take(2).toList();
         final rest = hits.skip(2).toList();
+        // Défilement coupé à la zone des résultats (les cartes ne passent plus sur le
+        // champ de recherche) ; marge de 8 px pour que le cadre de focus reste entier.
         return SingleChildScrollView(
-          clipBehavior: Clip.none,
+          clipBehavior: Clip.hardEdge,
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 _suggesting
@@ -358,7 +361,10 @@ class _BigHit extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
           const SizedBox(height: 10),
-          Text(d.meta, style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
+          Text(d.meta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
           const SizedBox(height: 6),
         ]),
       ),
@@ -384,7 +390,7 @@ class _RowHit extends StatelessWidget {
           color: AppColors.card,
         ),
         child: Row(children: [
-          SizedBox(width: 184, child: NetImage(d.image)),
+          SizedBox(width: 184, height: 104, child: NetImage(d.image)),
           const SizedBox(width: 24),
           Expanded(
             child: Column(
@@ -396,7 +402,10 @@ class _RowHit extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w400)),
                   const SizedBox(height: 8),
-                  Text(d.meta, style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
+                  Text(d.meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 25, color: AppColors.textDim)),
                 ]),
           ),
         ]),

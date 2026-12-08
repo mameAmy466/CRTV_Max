@@ -101,6 +101,7 @@ class _TvFocusableState extends State<TvFocusable> {
 
     BuildContext ctx = context;
     ScrollableState? s = Scrollable.maybeOf(ctx);
+    var first = true;
     while (s != null) {
       final axis = axisDirectionToAxis(s.axisDirection);
       final pos = s.position;
@@ -112,15 +113,37 @@ class _TvFocusableState extends State<TvFocusable> {
         _revealPage(scopeRo, target, pos, scope.widget.alignment, duration, curve);
       } else if (rowStart != null && rowStart.enabled && target is RenderBox) {
         _revealInRow(target, pos, rowStart.leading, duration, curve, force: second && _alignedInRow);
+      } else if (first && target is RenderBox && _revealWithFrame(target, pos, duration, curve)) {
+        // Fait : défilement minimal qui garde aussi le cadre de focus extérieur visible.
       } else {
         pos.ensureVisible(target,
             duration: duration, curve: curve, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
         pos.ensureVisible(target,
             duration: duration, curve: curve, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
       }
+      first = false;
       ctx = s.context;
       s = Scrollable.maybeOf(ctx);
     }
+  }
+
+  /// Défilement minimal dans la zone défilante la plus proche, en comptant le cadre de
+  /// focus extérieur (sinon il est coupé au bord de la zone). Faux si non applicable.
+  bool _revealWithFrame(RenderBox target, ScrollPosition pos, Duration duration, Curve curve) {
+    final vp = RenderAbstractViewport.maybeOf(target);
+    if (vp == null || !target.hasSize) return false;
+    final rect = (Offset.zero & target.size).inflate(10);
+    final top = vp.getOffsetToReveal(target, 0, rect: rect).offset;
+    final bottom = vp.getOffsetToReveal(target, 1, rect: rect).offset;
+    var to = pos.pixels;
+    if (to > top) {
+      to = top;
+    } else if (to < bottom) {
+      to = bottom;
+    }
+    to = to.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((to - pos.pixels).abs() > .5) pos.animateTo(to, duration: duration, curve: curve);
+    return true;
   }
 
   /// Défilement vertical « écran par écran » : tant que la section est entièrement visible,
