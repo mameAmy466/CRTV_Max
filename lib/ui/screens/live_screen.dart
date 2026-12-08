@@ -332,7 +332,7 @@ class _ChannelTile extends StatelessWidget {
       autofocus: autofocus,
       onSelect: onSelect,
       builder: (_, f) => Container(
-        width: 336,
+        width: RowCardWidth.of(context) ?? 336,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
         ),

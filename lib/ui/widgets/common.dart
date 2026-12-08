@@ -184,9 +184,14 @@ class HRow extends StatefulWidget {
     this.trapLeftEdge = true,
     this.preferred,
     this.alignStart = true,
+    this.perScreen = 4,
   });
   final List<Widget> children;
   final double height;
+
+  /// Nombre de cartes visibles à l'écran : les cartes qui lisent [RowCardWidth]
+  /// prennent la largeur qui en fait tenir exactement autant (null : largeur propre).
+  final int? perScreen;
 
   /// true (cartes) : l'élément hors écran se cale sur la marge gauche.
   /// false (filtres, jours) : défilement minimal.
@@ -223,20 +228,28 @@ class _HRowState extends State<HRow> {
             // Marge de fin élargie : la dernière carte peut elle aussi se caler à gauche,
             // sans laisser de carte coupée à la marge.
             child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: widget.alignStart
-                    ? padding.copyWith(right: math.max(padding.right, box.maxWidth - padding.left - 140))
-                    : padding,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < widget.children.length; i++) ...[
-                      if (i > 0) SizedBox(width: widget.spacing),
-                      widget.children[i],
+              builder: (context, box) => RowCardWidth(
+                width: widget.alignStart && widget.perScreen != null
+                    // 4 cartes de la marge gauche jusqu'au bord droit (12 px pour le cadre de focus).
+                    ? ((box.maxWidth - padding.left - 12 - (widget.perScreen! - 1) * widget.spacing) /
+                            widget.perScreen!)
+                        .floorToDouble()
+                    : null,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  padding: widget.alignStart
+                      ? padding.copyWith(right: math.max(padding.right, box.maxWidth - padding.left - 140))
+                      : padding,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < widget.children.length; i++) ...[
+                        if (i > 0) SizedBox(width: widget.spacing),
+                        widget.children[i],
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -245,6 +258,17 @@ class _HRowState extends State<HRow> {
       ),
     );
   }
+}
+
+/// Largeur des cartes d'une rangée [HRow] (4 par écran).
+class RowCardWidth extends InheritedWidget {
+  const RowCardWidth({super.key, required this.width, required super.child});
+  final double? width;
+
+  static double? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<RowCardWidth>()?.width;
+
+  @override
+  bool updateShouldNotify(RowCardWidth old) => old.width != width;
 }
 
 class _LeadingEdgeClipper extends CustomClipper<Rect> {

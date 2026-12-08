@@ -36,6 +36,7 @@ class LiveChannelCard extends StatelessWidget {
       onSelect: onSelect,
       builder: (context, f) {
         final wide = f && expandOnFocus;
+        final width = RowCardWidth.of(context) ?? this.width;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
@@ -113,6 +114,7 @@ class LandscapeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = RowCardWidth.of(context) ?? this.width;
     return TvFocusable(
       autofocus: autofocus,
       onSelect: onSelect,
