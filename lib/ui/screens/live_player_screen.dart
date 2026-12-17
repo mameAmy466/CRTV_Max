@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -333,70 +334,179 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
         body: Focus(
           focusNode: _root,
           onKeyEvent: _onRootKey,
-          child: Stack(fit: StackFit.expand, children: [
-            // Image : vidéo, ou visuel pour la radio / pendant la connexion.
-            if (ready && !radio)
-              FirstFrame(
-                controller: c,
-                placeholder: _Backdrop(channel: _ch, radio: radio),
-                child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
-              )
-            else
-              _Backdrop(channel: _ch, radio: radio),
-            // Voile sous les contrôles
-            IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: showOverlay ? 1 : 0,
-                duration: const Duration(milliseconds: 250),
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xB3000000), Color(0x40000000), Color(0xF0000000)],
-                      stops: [0, .4, 1],
+          child: radio
+              ? _radioBody(ready && c.value.isPlaying, slot, next)
+              : Stack(fit: StackFit.expand, children: [
+                  // Image : vidéo, ou visuel pour la radio / pendant la connexion.
+                  if (ready && !radio)
+                    FirstFrame(
+                      controller: c,
+                      placeholder: _Backdrop(channel: _ch, radio: radio),
+                      child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+                    )
+                  else
+                    _Backdrop(channel: _ch, radio: radio),
+                  // Voile sous les contrôles
+                  IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: showOverlay ? 1 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xB3000000), Color(0x40000000), Color(0xF0000000)],
+                            stops: [0, .4, 1],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            // Indicateur de connexion (même contrôles masqués)
-            // (Avant la vidéo, l'écran de chargement a déjà son propre indicateur.)
-            if (_connecting && _error == null && ready)
-              const Center(
-                child: SizedBox(
-                  width: 150,
-                  height: 150,
-                  child: CircularProgressIndicator(color: AppColors.focus, strokeWidth: 3),
-                ),
-              ),
-            ExcludeFocus(
-              excluding: !showOverlay,
-              child: AnimatedOpacity(
-                opacity: showOverlay ? 1 : 0,
-                duration: const Duration(milliseconds: 250),
-                child: Stack(children: [
-                  // Retour
-                  Positioned(
-                      left: 96,
-                      top: 54,
-                      child: _BackButton(label: widget.backLabel, onSelect: () => Navigator.of(context).maybePop())),
-                  // Statut
-                  Positioned(right: 96, top: 62, child: _StatusBadge(behind: _behind, connecting: _connecting)),
-                  // Commandes centrales / erreur
-                  Center(child: _error != null ? _errorBox() : _controls(ready && c.value.isPlaying)),
-                  // Infos programme
-                  Positioned(
-                      left: 96, right: 96, bottom: 216, child: _ProgramInfo(channel: _ch, slot: slot, next: next)),
-                  // Barre des chaînes
-                  Positioned(left: 0, right: 0, bottom: 34, child: _channelStrip()),
+                  // Indicateur de connexion (même contrôles masqués)
+                  // (Avant la vidéo, l'écran de chargement a déjà son propre indicateur.)
+                  if (_connecting && _error == null && ready)
+                    const Center(
+                      child: SizedBox(
+                        width: 150,
+                        height: 150,
+                        child: CircularProgressIndicator(color: AppColors.focus, strokeWidth: 3),
+                      ),
+                    ),
+                  ExcludeFocus(
+                    excluding: !showOverlay,
+                    child: AnimatedOpacity(
+                      opacity: showOverlay ? 1 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: Stack(children: [
+                        // Retour
+                        Positioned(
+                            left: 96,
+                            top: 54,
+                            child:
+                                _BackButton(label: widget.backLabel, onSelect: () => Navigator.of(context).maybePop())),
+                        // Statut
+                        Positioned(right: 96, top: 62, child: _StatusBadge(behind: _behind, connecting: _connecting)),
+                        // Commandes centrales / erreur
+                        Center(child: _error != null ? _errorBox() : _controls(ready && c.value.isPlaying)),
+                        // Infos programme
+                        Positioned(
+                            left: 96,
+                            right: 96,
+                            bottom: 216,
+                            child: _ProgramInfo(channel: _ch, slot: slot, next: next)),
+                        // Barre des chaînes
+                        Positioned(left: 0, right: 0, bottom: 34, child: _channelStrip()),
+                      ]),
+                    ),
+                  ),
                 ]),
-              ),
-            ),
-          ]),
         ),
       ),
     );
+  }
+
+  /// Lecteur radio : pochette de la station, infos du programme, égaliseur,
+  /// commandes et liste des stations (pas d'image vidéo ni de contrôles masqués).
+  Widget _radioBody(bool playing, ScheduleSlot? slot, ScheduleSlot? next) {
+    final ch = _ch;
+    final poster = slot?.showPoster;
+    final now = DateTime.now();
+    return Stack(fit: StackFit.expand, children: [
+      const AppBackground(child: SizedBox.expand()),
+      Positioned(
+          left: 96,
+          top: 54,
+          child: _BackButton(label: widget.backLabel, onSelect: () => Navigator.of(context).maybePop())),
+      Positioned(right: 96, top: 62, child: _StatusBadge(behind: _behind, connecting: _connecting)),
+      Positioned(
+        left: 96,
+        right: 96,
+        top: 160,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          // Pochette : visuel du programme, sinon logo de la station.
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            width: 440,
+            height: 440,
+            padding: EdgeInsets.all(poster != null ? 0 : 56),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF13241B),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0x1FFFFFFF)),
+              boxShadow: [
+                BoxShadow(
+                    color: (playing ? AppColors.focus : Colors.black).withValues(alpha: playing ? .16 : .4),
+                    blurRadius: 60,
+                    spreadRadius: 4),
+              ],
+            ),
+            child: NetImage(poster ?? ch.logo,
+                asset: poster == null ? ch.assetLogo : null,
+                fit: poster != null ? BoxFit.cover : BoxFit.contain,
+                placeholder: const Center(child: Icon(Icons.radio_rounded, size: 120, color: AppColors.textMuted))),
+          ),
+          const SizedBox(width: 80),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                const SizedBox(width: 12),
+                const Text('RADIO EN DIRECT',
+                    style: TextStyle(fontSize: 24, color: AppColors.accent, letterSpacing: 1.5)),
+                if (ch.frequency != null) ...[
+                  const SizedBox(width: 18),
+                  Text('·  ${ch.frequency}', style: const TextStyle(fontSize: 24, color: AppColors.textDim)),
+                ],
+              ]),
+              const SizedBox(height: 16),
+              Text(ch.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 68, fontWeight: FontWeight.w600, height: 1.1)),
+              const SizedBox(height: 12),
+              Text(slot?.showTitle ?? 'En direct',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 36, color: AppColors.textDim, height: 1.25)),
+              if (slot != null) ...[
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: 760,
+                  child: Row(children: [
+                    Text(slot.startLabel, style: const TextStyle(fontSize: 20, color: AppColors.textDim)),
+                    const SizedBox(width: 16),
+                    Expanded(child: ThinProgress(slot.progressAt(now), height: 5)),
+                    const SizedBox(width: 16),
+                    Text(slot.endLabel, style: const TextStyle(fontSize: 20, color: AppColors.textDim)),
+                  ]),
+                ),
+              ],
+              if (next != null) ...[
+                const SizedBox(height: 14),
+                Text('À suivre : ${next.startLabel}  ${next.showTitle}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 24, color: AppColors.textMuted)),
+              ],
+              const SizedBox(height: 40),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                _error != null ? _errorBox() : _controls(playing),
+                if (_error == null) ...[
+                  const SizedBox(width: 48),
+                  _Equalizer(playing: playing && !_connecting),
+                ],
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+      Positioned(left: 0, right: 0, bottom: 34, child: _channelStrip()),
+    ]);
   }
 
   Widget _controls(bool playing) => RowFocusTrap(
@@ -405,7 +515,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
         child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
           _RoundControl(
             icon: Icons.skip_previous_rounded,
-            label: 'Chaîne préc.',
+            label: _ch.isRadio ? 'Station préc.' : 'Chaîne préc.',
             onSelect: () => _zap(-1),
             enabled: _list.length > 1,
           ),
@@ -430,7 +540,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
           const SizedBox(width: 56),
           _RoundControl(
             icon: Icons.skip_next_rounded,
-            label: 'Chaîne suiv.',
+            label: _ch.isRadio ? 'Station suiv.' : 'Chaîne suiv.',
             onSelect: () => _zap(1),
             enabled: _list.length > 1,
           ),
@@ -566,6 +676,62 @@ class _StatusBadge extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Égaliseur animé (barres) : bouge pendant la lecture, au repos sinon.
+class _Equalizer extends StatefulWidget {
+  const _Equalizer({required this.playing});
+  final bool playing;
+
+  @override
+  State<_Equalizer> createState() => _EqualizerState();
+}
+
+class _EqualizerState extends State<_Equalizer> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.playing) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_Equalizer old) {
+    super.didUpdateWidget(old);
+    if (widget.playing && !_c.isAnimating) _c.repeat();
+    if (!widget.playing && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => SizedBox(
+          height: 72,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            for (var i = 0; i < 14; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Container(
+                width: 6,
+                height: widget.playing
+                    ? 12 +
+                        56 * (0.5 + 0.5 * math.sin((_c.value * 2 * math.pi) + i * 0.9)).abs() * (0.55 + (i % 4) * 0.15)
+                    : 10,
+                decoration: BoxDecoration(
+                  color: i.isEven ? AppColors.focus : AppColors.accent,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      );
 }
 
 class _RoundControl extends StatelessWidget {
