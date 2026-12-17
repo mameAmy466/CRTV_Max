@@ -35,9 +35,12 @@ class LivePlayerScreen extends StatefulWidget {
     // Radio : le plein écran reprend la main (la lecture continuera en mini-lecteur à la sortie).
     // TV : la radio de fond se met en pause.
     channel.isRadio ? RadioPlayer.instance.stop() : RadioPlayer.instance.pause();
+    // Sans fondu : l'écran noir du lecteur s'affiche aussitôt (sinon la page verte
+    // d'en dessous reste visible pendant l'ouverture).
     return Navigator.of(context).push(PageRouteBuilder(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     ));
   }
 
@@ -505,10 +508,8 @@ class _Backdrop extends StatelessWidget {
         ),
       );
     }
-    return Opacity(
-      opacity: .45,
-      child: NetImage(poster, placeholder: const ColoredBox(color: Colors.black)),
-    );
+    // TV : écran noir jusqu'à la première image de la vidéo (pas d'image de programme).
+    return const ColoredBox(color: Colors.black);
   }
 }
 

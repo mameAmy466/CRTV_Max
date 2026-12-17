@@ -202,6 +202,8 @@ class _LivePreviewState extends State<LivePreview> {
       final c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
+        // Surface vidéo native d'Android : noire avant la première image, jamais verte.
+        viewType: VideoViewType.platformView,
       );
       _c = c;
       c.addListener(() {
@@ -249,10 +251,10 @@ class _LivePreviewState extends State<LivePreview> {
           if (ready && !ch.isRadio)
             FirstFrame(
               controller: c,
-              placeholder: Opacity(
-                opacity: .6,
-                child: NetImage(slot?.showPoster ?? ch.logo,
-                    asset: slot?.showPoster == null ? ch.assetLogo : null, fit: BoxFit.cover),
+              // Noir + chargement jusqu'à la première image (pas d'image de programme).
+              placeholder: const ColoredBox(
+                color: Colors.black,
+                child: Center(child: CircularProgressIndicator(color: AppColors.focus)),
               ),
               child: FittedBox(
                 fit: BoxFit.cover,
@@ -264,7 +266,7 @@ class _LivePreviewState extends State<LivePreview> {
                 ),
               ),
             )
-          else
+          else if (c == null || ch.isRadio)
             Opacity(
               opacity: .6,
               child: NetImage(ch.isRadio ? (slot?.showPoster ?? ch.logo) : slot?.showPoster ?? ch.logo,

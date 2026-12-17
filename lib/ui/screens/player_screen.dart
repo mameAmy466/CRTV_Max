@@ -54,8 +54,9 @@ class PlayerScreen extends StatefulWidget {
     // Une seule source audio à la fois : la radio de fond se met en pause.
     RadioPlayer.instance.pause();
     return Navigator.of(context).push(PageRouteBuilder(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, __, ___) => PlayerScreen(request: request),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     ));
   }
 
@@ -348,7 +349,7 @@ class _Artwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!request.audioOnly) {
-      return Opacity(opacity: .5, child: NetImage(request.artwork, placeholder: const ColoredBox(color: Colors.black)));
+      return const ColoredBox(color: Colors.black);
     }
     return AppBackground(
       child: Center(
