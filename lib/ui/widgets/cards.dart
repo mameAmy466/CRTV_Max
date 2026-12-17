@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
@@ -176,25 +178,48 @@ class PortraitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rangée « 4 par écran » (Promo d'antenne) : carte élargie, hauteur d'image inchangée.
     final width = RowCardWidth.of(context) ?? this.width;
-    final imageHeight = this.width * 16 / 9;
+    final imageHeight = math.max(this.width * 16 / 9, width * 1.45);
     return TvFocusable(
       onSelect: onSelect,
       builder: (context, f) => FocusFrame(
         focused: f,
+        radius: 14,
         child: SizedBox(
           width: width,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(
-              height: imageHeight,
-              width: width,
-              child: poster ? PosterImage(image) : NetImage(image),
-            ),
-            const SizedBox(height: 18),
-            Text(title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.cardTitle.copyWith(fontSize: 27, fontWeight: FontWeight.w600, height: 1.2)),
-          ]),
+          height: imageHeight,
+          // Comme sur crtv.cm : visuel plein cadre, dégradé sombre en bas,
+          // titre en gras par-dessus l'image.
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(fit: StackFit.expand, children: [
+              poster ? PosterImage(image) : NetImage(image),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0x33000000), Color(0xE6000000)],
+                    stops: [.45, .65, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 22,
+                right: 22,
+                bottom: 24,
+                child: Text(title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                      color: Colors.white,
+                      shadows: [Shadow(color: Color(0x99000000), blurRadius: 8)],
+                    )),
+              ),
+            ]),
+          ),
         ),
       ),
     );

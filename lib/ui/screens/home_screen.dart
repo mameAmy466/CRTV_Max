@@ -532,14 +532,14 @@ class _CapsulesSection extends StatelessWidget {
   Widget build(BuildContext context) => AsyncView<List<_Capsule>>(
         compact: true,
         loading: const SkeletonRow(
-            cardWidth: 395, cardHeight: 533, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
+            cardWidth: 405, cardHeight: 590, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: _load,
         isEmpty: (l) => l.isEmpty,
         builder: (context, list) => RevealScope(
           child: _Section(
             title: 'Capsules vidéos CRTVWeb',
             child: HRow(
-              height: 720,
+              height: 640,
               perScreen: 4,
               children: [
                 for (final c in list)
@@ -574,22 +574,21 @@ class _PromoSection extends StatelessWidget {
   Widget build(BuildContext context) => AsyncView<Paged<Show>>(
         compact: true,
         loading: const SkeletonRow(
-            cardWidth: 395, cardHeight: 533, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
+            cardWidth: 405, cardHeight: 590, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: () => api.shows(featured: true, kind: 'tv', limit: 20),
         isEmpty: (p) => p.items.isEmpty,
         builder: (context, p) => RevealScope(
           child: _Section(
             title: 'Promo d\'antenne',
             child: HRow(
-              height: 700,
+              height: 640,
               perScreen: 4,
               children: [
                 for (final s in p.items)
                   PortraitCard(
                     title: s.title,
                     image: s.portraitImage,
-                    poster: true,
-                    onSelect: () => Go.show(context, s.slug, preview: s),
+                    onSelect: () => Go.show(context, s.slug, preview: s, promo: true),
                   ),
               ],
             ),

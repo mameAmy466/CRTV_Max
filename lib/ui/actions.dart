@@ -68,8 +68,9 @@ class Go {
         ),
       );
 
-  static Future<void> show(BuildContext context, String slug, {Show? preview}) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShowScreen(slug: slug, preview: preview)));
+  static Future<void> show(BuildContext context, String slug, {Show? preview, bool promo = false}) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => ShowScreen(slug: slug, preview: preview, promo: promo)));
 
   static Future<void> news(BuildContext context, News n) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => NewsScreen(news: n)));

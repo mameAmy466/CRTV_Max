@@ -17,9 +17,12 @@ import 'video_screen.dart';
 
 /// Fiche émission : visuel, description, épisodes (vidéos pour la TV, audios pour la radio).
 class ShowScreen extends StatelessWidget {
-  const ShowScreen({super.key, required this.slug, this.preview});
+  const ShowScreen({super.key, required this.slug, this.preview, this.promo = false});
   final String slug;
   final Show? preview;
+
+  /// Ouvert depuis « Promo d'antenne » : toujours la page affiche.
+  final bool promo;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +39,7 @@ class ShowScreen extends StatelessWidget {
             rethrow;
           }
         },
-        builder: (context, show) => show.isRadio ? _ShowBody(show: show) : _TvShowBody(show: show),
+        builder: (context, show) => show.isRadio ? _ShowBody(show: show) : _TvShowBody(show: show, promo: promo),
       ),
     );
   }
@@ -128,8 +131,9 @@ class _ShowBody extends StatelessWidget {
 /// « Depuis le début », visuel à droite, puis « Autres éditions ».
 /// Les épisodes se lancent directement dans le lecteur.
 class _TvShowBody extends StatefulWidget {
-  const _TvShowBody({required this.show});
+  const _TvShowBody({required this.show, this.promo = false});
   final Show show;
+  final bool promo;
 
   @override
   State<_TvShowBody> createState() => _TvShowBodyState();
@@ -208,7 +212,16 @@ class _TvShowBodyState extends State<_TvShowBody> {
     final others = (_episodes ?? const <Video>[]).where((v) => v.slug != cur?.slug).toList();
     final loading = _episodes == null && _error == null;
     // Promo sans vidéo (annonce, événement, actualité) : présentation « affiche ».
-    if (!loading && cur == null) return _PosterBody(show: show);
+    if (!loading && (cur == null || widget.promo)) {
+      return _PosterBody(
+        show: show,
+        current: cur,
+        resume: r,
+        episodes: _episodes ?? const [],
+        onPlay: _play,
+        onEpisode: _playEpisode,
+      );
+    }
     return SectionScroll(
       padding: const EdgeInsets.fromLTRB(0, 70, 0, 120),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -290,9 +303,7 @@ class _TvShowBodyState extends State<_TvShowBody> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: cur?.thumbnail != null
-                      ? NetImage(cur!.thumbnail)
-                      : PosterImage(show.landscapeImage),
+                  child: cur?.thumbnail != null ? NetImage(cur!.thumbnail) : PosterImage(show.landscapeImage),
                 ),
               ),
             ]),
@@ -338,12 +349,29 @@ class _TvShowBodyState extends State<_TvShowBody> {
 /// Promo d'antenne sans épisode : affiche entière (jamais rognée), titre,
 /// horaires de diffusion et description complète, comme un article.
 class _PosterBody extends StatelessWidget {
-  const _PosterBody({required this.show});
+  const _PosterBody({
+    required this.show,
+    this.current,
+    this.resume,
+    this.episodes = const [],
+    this.onPlay,
+    this.onEpisode,
+  });
   final Show show;
+  final Video? current;
+  final ResumeEntry? resume;
+  final List<Video> episodes;
+  final Future<void> Function(Video v, {int? startAt})? onPlay;
+  final Future<void> Function(Video v)? onEpisode;
 
   static const _dayNames = {
-    'mon': 'lundi', 'tue': 'mardi', 'wed': 'mercredi', 'thu': 'jeudi',
-    'fri': 'vendredi', 'sat': 'samedi', 'sun': 'dimanche',
+    'mon': 'lundi',
+    'tue': 'mardi',
+    'wed': 'mercredi',
+    'thu': 'jeudi',
+    'fri': 'vendredi',
+    'sat': 'samedi',
+    'sun': 'dimanche',
   };
 
   String? _when() {
@@ -365,91 +393,132 @@ class _PosterBody extends StatelessWidget {
     var description = htmlToText(show.description);
     if (description.trim().toLowerCase() == show.title.trim().toLowerCase()) description = '';
     final when = _when();
+    final cur = current;
+    final r = resume;
     return SectionScroll(
       padding: const EdgeInsets.fromLTRB(0, 70, 0, 120),
-      child: RevealScope(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 11),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(height: 12),
-                Row(children: [
-                  if (show.airingNow) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(4)),
-                      child: const Text('EN DIRECT',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                    ),
-                    const SizedBox(width: 16),
-                  ],
-                  Flexible(
-                    child: Text(
-                      [show.channel?.name, category].whereType<String>().join('  /  ').toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 26),
-                Text(show.title,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w500, height: 1.12)),
-                if (when != null) ...[
-                  const SizedBox(height: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        RevealScope(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 11),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(height: 12),
                   Row(children: [
-                    const Icon(Icons.schedule_rounded, size: 28, color: AppColors.focus),
-                    const SizedBox(width: 12),
+                    if (show.airingNow) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(4)),
+                        child: const Text('EN DIRECT',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                      ),
+                      const SizedBox(width: 16),
+                    ],
                     Flexible(
-                      child: Text(when,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 26, color: AppColors.textMuted)),
+                      child: Text(
+                        [show.channel?.name, category].whereType<String>().join('  /  ').toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
+                      ),
                     ),
                   ]),
-                ],
-                if (description.isNotEmpty) ...[
-                  const SizedBox(height: 30),
-                  Text(description,
-                      maxLines: 9,
+                  const SizedBox(height: 26),
+                  Text(show.title,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 28, color: AppColors.textDim, height: 1.5)),
-                ],
-                const SizedBox(height: 40),
-                if (show.channel != null)
-                  RowFocusTrap(
-                    remember: false,
-                    child: Row(children: [
-                      _ShowAction(
-                        autofocus: true,
-                        icon: Icons.live_tv_rounded,
-                        label: show.airingNow ? 'Regarder en direct' : 'Regarder ${show.channel!.name}',
-                        onSelect: () => Go.channelSlug(context, show.channel!.slug,
-                            channelName: show.channel!.name, artwork: show.logo),
+                      style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w500, height: 1.12)),
+                  if (when != null) ...[
+                    const SizedBox(height: 22),
+                    Row(children: [
+                      const Icon(Icons.schedule_rounded, size: 28, color: AppColors.focus),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(when,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 26, color: AppColors.textMuted)),
                       ),
                     ]),
-                  ),
+                  ],
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 30),
+                    Text(description,
+                        maxLines: 9,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 28, color: AppColors.textDim, height: 1.5)),
+                  ],
+                  const SizedBox(height: 40),
+                  if (show.channel != null || cur != null)
+                    RowFocusTrap(
+                      remember: false,
+                      child: Row(children: [
+                        if (cur != null) ...[
+                          _ShowAction(
+                            autofocus: true,
+                            icon: Icons.play_arrow_outlined,
+                            label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
+                            onSelect: () => onPlay?.call(cur, startAt: r?.position),
+                          ),
+                          if (show.channel != null) const SizedBox(width: 26),
+                        ],
+                        if (show.channel != null)
+                          _ShowAction(
+                            autofocus: cur == null,
+                            icon: Icons.live_tv_rounded,
+                            label: show.airingNow ? 'Regarder en direct' : 'Regarder ${show.channel!.name}',
+                            onSelect: () => Go.channelSlug(context, show.channel!.slug,
+                                channelName: show.channel!.name, artwork: show.logo),
+                          ),
+                      ]),
+                    ),
+                ]),
+              ),
+              const SizedBox(width: 60),
+              Container(
+                width: 760,
+                height: 760,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0x33FFFFFF), width: 2),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: PosterImage(show.poster ?? show.landscapeImage),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        if (episodes.isNotEmpty)
+          RevealScope(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 34),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: Design.gutter - 11),
+                  child: SectionHeader('Vidéos'),
+                ),
+                HRow(
+                  height: 370,
+                  padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 15),
+                  spacing: 14,
+                  perScreen: 4,
+                  children: [
+                    for (final o in episodes)
+                      LandscapeCard(
+                        width: 414,
+                        title: o.title,
+                        image: o.thumbnail,
+                        onSelect: () => onEpisode?.call(o),
+                      ),
+                  ],
+                ),
               ]),
             ),
-            const SizedBox(width: 60),
-            Container(
-              width: 760,
-              height: 760,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0x33FFFFFF), width: 2),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: PosterImage(show.poster ?? show.landscapeImage),
-              ),
-            ),
-          ]),
-        ),
-      ),
+          ),
+      ]),
     );
   }
 }
