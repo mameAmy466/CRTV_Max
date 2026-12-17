@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../utils/format.dart';
 import '../theme.dart';
+import '../logos.dart';
 import 'common.dart';
 import 'focusable.dart';
 
@@ -243,7 +244,10 @@ class NewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showImage = withImage && news.image != null;
+    // Carte ouverte : la photo de l'article, sinon le logo CRTV ; titre + description.
+    final showImage = withImage;
+    final hasPhoto = news.image != null && news.image!.isNotEmpty;
+    final desc = htmlToText(news.excerpt).trim();
     final kicker = [
       if (news.categories.isNotEmpty) news.categories.first.name.toUpperCase(),
       if (news.publishedAt != null) shortDate(news.publishedAt),
@@ -264,7 +268,20 @@ class NewsCard extends StatelessWidget {
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (showImage) ...[
-            SizedBox(width: 306, child: ClipRect(child: NetImage(news.image))),
+            SizedBox(
+              width: 306,
+              child: ClipRect(
+                child: hasPhoto
+                    ? NetImage(news.image)
+                    : const ColoredBox(
+                        color: Color(0xFF0E1A14),
+                        child: Padding(
+                          padding: EdgeInsets.all(40),
+                          child: NetImage(null, asset: Logos.crtv, fit: BoxFit.contain),
+                        ),
+                      ),
+              ),
+            ),
             const SizedBox(width: 20),
           ],
           Expanded(
@@ -272,9 +289,18 @@ class NewsCard extends StatelessWidget {
               padding: EdgeInsets.only(left: showImage ? 0 : 10, top: 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.kicker),
-                const SizedBox(height: 38),
+                SizedBox(height: showImage && desc.isNotEmpty ? 16 : 38),
                 Text(news.title,
-                    maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
+                    maxLines: showImage && desc.isNotEmpty ? 2 : 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.cardTitle.copyWith(fontSize: 25)),
+                if (showImage && desc.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(desc,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 20, color: AppColors.textDim, height: 1.3)),
+                ],
               ]),
             ),
           ),
