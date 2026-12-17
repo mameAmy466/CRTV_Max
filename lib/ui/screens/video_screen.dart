@@ -97,21 +97,24 @@ class _VideoScreenState extends State<VideoScreen> {
                           style: const TextStyle(fontSize: 28, color: AppColors.textDim, height: 1.45)),
                     ],
                     const SizedBox(height: 40),
-                    Row(children: [
-                      _ActionButton(
-                        autofocus: true,
-                        icon: Icons.play_arrow_outlined,
-                        label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
-                        onSelect: _play,
-                      ),
-                      const SizedBox(width: 26),
-                      if (r != null)
+                    RowFocusTrap(
+                      remember: false,
+                      child: Row(children: [
                         _ActionButton(
-                          icon: Icons.replay_rounded,
-                          label: 'Depuis le début',
-                          onSelect: () => _play(fromStart: true),
+                          autofocus: true,
+                          icon: Icons.play_arrow_outlined,
+                          label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
+                          onSelect: _play,
                         ),
-                    ]),
+                        const SizedBox(width: 26),
+                        if (r != null)
+                          _ActionButton(
+                            icon: Icons.replay_rounded,
+                            label: 'Depuis le début',
+                            onSelect: () => _play(fromStart: true),
+                          ),
+                      ]),
+                    ),
                     if (r != null) ...[
                       const SizedBox(height: 36),
                       SizedBox(width: 776, child: ThinProgress(r.progress, height: 4)),

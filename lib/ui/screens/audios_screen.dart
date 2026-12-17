@@ -222,41 +222,44 @@ class _NowPlaying extends StatelessWidget {
                     if (track.subtitle != null)
                       Text(track.subtitle!, style: const TextStyle(fontSize: 28, color: AppColors.textMuted)),
                     const SizedBox(height: 30),
-                    Row(children: [
-                      TvFocusable(
-                        outline: true,
-                        onSelect: onToggle,
-                        builder: (_, f) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          height: 86,
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          decoration: BoxDecoration(
-                            color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
-                            borderRadius: BorderRadius.circular(10),
+                    RowFocusTrap(
+                      remember: false,
+                      child: Row(children: [
+                        TvFocusable(
+                          outline: true,
+                          onSelect: onToggle,
+                          builder: (_, f) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            height: 86,
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            decoration: BoxDecoration(
+                              color: f ? const Color(0xFF0A120E) : const Color(0xFF1A3125),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              loading
+                                  ? const SizedBox(
+                                      width: 30,
+                                      height: 30,
+                                      child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.focus))
+                                  : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40),
+                              const SizedBox(width: 22),
+                              Text(playing ? 'Pause' : 'Écouter',
+                                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500)),
+                              const SizedBox(width: 8),
+                            ]),
                           ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            loading
-                                ? const SizedBox(
-                                    width: 30,
-                                    height: 30,
-                                    child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.focus))
-                                : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40),
-                            const SizedBox(width: 22),
-                            Text(playing ? 'Pause' : 'Écouter',
-                                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500)),
-                            const SizedBox(width: 8),
-                          ]),
                         ),
-                      ),
-                      const SizedBox(width: 64),
-                      Text(
-                        error ??
-                            (playing
-                                ? (track.live ? 'Direct en cours' : 'Audio en cours')
-                                : (loading ? 'Chargement…' : '')),
-                        style: const TextStyle(fontSize: 28, color: AppColors.accent),
-                      ),
-                    ]),
+                        const SizedBox(width: 64),
+                        Text(
+                          error ??
+                              (playing
+                                  ? (track.live ? 'Direct en cours' : 'Audio en cours')
+                                  : (loading ? 'Chargement…' : '')),
+                          style: const TextStyle(fontSize: 28, color: AppColors.accent),
+                        ),
+                      ]),
+                    ),
                   ]),
             ),
             SizedBox(width: 340, height: 70, child: _Waveform(active: playing)),

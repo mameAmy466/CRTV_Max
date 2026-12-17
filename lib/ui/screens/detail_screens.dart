@@ -86,12 +86,14 @@ class _ShowBody extends StatelessWidget {
                 ],
                 const SizedBox(height: 36),
                 if (show.channel != null)
-                  PillButton(
-                    label: show.isRadio ? 'ÉCOUTER LE DIRECT' : 'REGARDER LE DIRECT',
-                    icon: Icons.play_arrow_rounded,
-                    onSelect: () => Go.channelSlug(context, show.channel!.slug,
-                        channelName: show.channel!.name, artwork: show.logo, radio: show.isRadio),
-                  ),
+                  RowFocusTrap(
+                      remember: false,
+                      child: PillButton(
+                        label: show.isRadio ? 'ÉCOUTER LE DIRECT' : 'REGARDER LE DIRECT',
+                        icon: Icons.play_arrow_rounded,
+                        onSelect: () => Go.channelSlug(context, show.channel!.slug,
+                            channelName: show.channel!.name, artwork: show.logo, radio: show.isRadio),
+                      )),
               ]),
             ),
           ),
@@ -235,30 +237,33 @@ class _TvShowBodyState extends State<_TvShowBody> {
                       ]),
                     )
                   else
-                    Row(children: [
-                      if (cur != null) ...[
-                        _ShowAction(
-                          autofocus: true,
-                          icon: Icons.play_arrow_outlined,
-                          label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
-                          onSelect: () => _play(cur, startAt: r?.position),
-                        ),
-                        const SizedBox(width: 26),
-                        _ShowAction(
-                          icon: Icons.replay_rounded,
-                          label: 'Depuis le début',
-                          onSelect: () => _play(cur),
-                        ),
-                      ],
-                      if (cur == null && show.channel != null)
-                        _ShowAction(
-                          autofocus: true,
-                          icon: Icons.live_tv_rounded,
-                          label: 'Regarder le direct',
-                          onSelect: () => Go.channelSlug(context, show.channel!.slug,
-                              channelName: show.channel!.name, artwork: show.logo),
-                        ),
-                    ]),
+                    RowFocusTrap(
+                      remember: false,
+                      child: Row(children: [
+                        if (cur != null) ...[
+                          _ShowAction(
+                            autofocus: true,
+                            icon: Icons.play_arrow_outlined,
+                            label: r != null ? 'Reprendre à ${clock(Duration(seconds: r.position))}' : 'Lecture',
+                            onSelect: () => _play(cur, startAt: r?.position),
+                          ),
+                          const SizedBox(width: 26),
+                          _ShowAction(
+                            icon: Icons.replay_rounded,
+                            label: 'Depuis le début',
+                            onSelect: () => _play(cur),
+                          ),
+                        ],
+                        if (cur == null && show.channel != null)
+                          _ShowAction(
+                            autofocus: true,
+                            icon: Icons.live_tv_rounded,
+                            label: 'Regarder le direct',
+                            onSelect: () => Go.channelSlug(context, show.channel!.slug,
+                                channelName: show.channel!.name, artwork: show.logo),
+                          ),
+                      ]),
+                    ),
                   if (r != null) ...[
                     const SizedBox(height: 36),
                     SizedBox(width: 776, child: ThinProgress(r.progress, height: 4)),

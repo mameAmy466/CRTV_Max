@@ -237,22 +237,25 @@ class _Hero extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 40),
-              Row(children: [
-                PillButton(
-                  autofocus: true,
-                  label: channel.isRadio ? 'ÉCOUTER EN DIRECT' : 'REGARDER EN DIRECT',
-                  icon: Icons.play_arrow_rounded,
-                  onSelect: () => Go.channel(context, channel),
-                ),
-                if (slot != null) ...[
-                  const SizedBox(width: 30),
+              RowFocusTrap(
+                remember: false,
+                child: Row(children: [
                   PillButton(
-                    label: 'LIRE LES ÉPISODES',
-                    icon: Icons.replay_circle_filled_outlined,
-                    onSelect: () => Go.show(context, slot.showSlug, preview: show),
+                    autofocus: true,
+                    label: channel.isRadio ? 'ÉCOUTER EN DIRECT' : 'REGARDER EN DIRECT',
+                    icon: Icons.play_arrow_rounded,
+                    onSelect: () => Go.channel(context, channel),
                   ),
-                ],
-              ]),
+                  if (slot != null) ...[
+                    const SizedBox(width: 30),
+                    PillButton(
+                      label: 'LIRE LES ÉPISODES',
+                      icon: Icons.replay_circle_filled_outlined,
+                      onSelect: () => Go.show(context, slot.showSlug, preview: show),
+                    ),
+                  ],
+                ]),
+              ),
             ]),
           ),
         );
