@@ -4,6 +4,7 @@ import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../utils/format.dart';
 import '../actions.dart';
+import '../logos.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/skeleton.dart';
@@ -56,7 +57,10 @@ class _NewsListScreenState extends State<NewsListScreen> {
             load: () => api.news(category: _category, limit: 40),
             isEmpty: (p) => p.items.isEmpty,
             empty: const EmptyPanel('Aucune actualité pour le moment.', icon: Icons.newspaper_outlined),
-            builder: (context, p) => _grid(p.items),
+            // Pas de carte vide : un article sans titre ni description est ignoré.
+            builder: (context, p) => _grid(p.items
+                .where((n) => htmlToText(n.title).trim().isNotEmpty || htmlToText(n.excerpt).trim().isNotEmpty)
+                .toList()),
           ),
         ]),
       ),
@@ -155,30 +159,64 @@ class _NewsTile extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) => TvFocusable(
-        outline: true,
-        autofocus: autofocus,
-        onFocus: onFocus,
-        onSelect: onSelect,
-        builder: (_, f) => AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: width,
-          height: (width * .606).roundToDouble(),
-          decoration: BoxDecoration(
-            color: AppColors.card,
+  Widget build(BuildContext context) {
+    final h = (width * .606).roundToDouble();
+    final title = htmlToText(news.title).trim();
+    final desc = htmlToText(news.excerpt).trim();
+    return TvFocusable(
+      outline: true,
+      autofocus: autofocus,
+      onFocus: onFocus,
+      onSelect: onSelect,
+      builder: (_, f) => Container(
+        width: width,
+        height: h,
+        color: AppColors.card,
+        // Au focus, le texte laisse place à l'image (ou au logo CRTV) en fondu enchaîné
+        // avec un léger zoom ; l'inverse en quittant la carte.
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(scale: Tween(begin: 1.06, end: 1.0).animate(anim), child: child),
           ),
-          child: f && news.image != null
-              ? NetImage(news.image)
+          child: f
+              ? SizedBox.expand(
+                  key: const ValueKey('image'),
+                  child: news.image != null ? NetImage(news.image, placeholder: const _LogoFill()) : const _LogoFill(),
+                )
               : Padding(
+                  key: const ValueKey('text'),
                   padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_kicker(news), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.kicker),
-                    const SizedBox(height: 40),
-                    Text(news.title,
-                        maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.cardTitle.copyWith(fontSize: 25)),
+                    SizedBox(height: title.isEmpty ? 22 : 40),
+                    // Pas de titre : la description prend sa place.
+                    Text(title.isNotEmpty ? title : desc,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: title.isNotEmpty
+                            ? AppText.cardTitle.copyWith(fontSize: 25)
+                            : const TextStyle(fontSize: 23, height: 1.35, color: AppColors.textDim)),
                   ]),
                 ),
         ),
+      ),
+    );
+  }
+}
+
+/// Logo CRTV centré sur fond sombre (actualité sans image).
+class _LogoFill extends StatelessWidget {
+  const _LogoFill();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFF0E1A14),
+        padding: const EdgeInsets.all(40),
+        child: NetImage(null, asset: Logos.crtv, fit: BoxFit.contain),
       );
 }
 
@@ -195,7 +233,13 @@ class _Preview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final excerpt = htmlToText(news.excerpt);
+    var excerpt = htmlToText(news.excerpt).trim();
+    var title = htmlToText(news.title).trim();
+    // Sans titre : la description sert de titre (et n'est pas répétée dessous).
+    if (title.isEmpty) {
+      title = excerpt;
+      excerpt = '';
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: EdgeInsets.only(left: column * (tileW + 20) + tileW / 2 - 16),
@@ -204,7 +248,10 @@ class _Preview extends StatelessWidget {
       const SizedBox(height: 14),
       Text(_kicker(news), style: AppText.kicker),
       const SizedBox(height: 20),
-      Text(news.title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
+      Text(title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w400)),
       const SizedBox(height: 4),
       SizedBox(
         width: tileW * 4 + 60,
