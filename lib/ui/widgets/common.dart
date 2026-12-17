@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -60,6 +61,25 @@ class AppBackground extends StatelessWidget {
 }
 
 /// Image réseau avec placeholder et repli silencieux.
+/// Affiche affichée en entier (quel que soit son format) sur un fond flouté
+/// de la même image, pour ne jamais rogner le texte d'un visuel promo.
+class PosterImage extends StatelessWidget {
+  const PosterImage(this.url, {super.key});
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url == null || url!.isEmpty) return NetImage(url);
+    return Stack(fit: StackFit.expand, children: [
+      ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.decal),
+        child: Opacity(opacity: .55, child: NetImage(url)),
+      ),
+      NetImage(url, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+    ]);
+  }
+}
+
 class NetImage extends StatelessWidget {
   const NetImage(this.url,
       {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.placeholder, this.asset});

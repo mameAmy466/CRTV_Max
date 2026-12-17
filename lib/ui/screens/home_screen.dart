@@ -588,6 +588,7 @@ class _PromoSection extends StatelessWidget {
                   PortraitCard(
                     title: s.title,
                     image: s.portraitImage,
+                    poster: true,
                     onSelect: () => Go.show(context, s.slug, preview: s),
                   ),
               ],

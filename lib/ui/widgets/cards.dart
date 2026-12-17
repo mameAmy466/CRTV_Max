@@ -159,7 +159,11 @@ class PortraitCard extends StatelessWidget {
     this.duration,
     this.date,
     this.width = 300,
+    this.poster = false,
   });
+
+  /// Visuel affiché en entier (affiche promo), sans rognage.
+  final bool poster;
 
   final String title;
   final String? image;
@@ -170,7 +174,6 @@ class PortraitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasMeta = (duration?.isNotEmpty ?? false) || (date?.isNotEmpty ?? false);
     // Rangée « 4 par écran » (Promo d'antenne) : carte élargie, hauteur d'image inchangée.
     final width = RowCardWidth.of(context) ?? this.width;
     final imageHeight = this.width * 16 / 9;
@@ -183,41 +186,14 @@ class PortraitCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             SizedBox(
               height: imageHeight,
-              child: Stack(fit: StackFit.expand, children: [
-                NetImage(image),
-                if (f)
-                  const Positioned(
-                    left: 14,
-                    bottom: 18,
-                    child: _PlayGlyph(size: 44, centered: false),
-                  ),
-              ]),
+              width: width,
+              child: poster ? PosterImage(image) : NetImage(image),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(title,
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.cardTitle.copyWith(fontSize: 20, fontWeight: FontWeight.w400)),
-            if (hasMeta) ...[
-              const SizedBox(height: 16),
-              Row(children: [
-                if (duration?.isNotEmpty ?? false) ...[
-                  const Icon(Icons.schedule, size: 16, color: AppColors.textDim),
-                  const SizedBox(width: 8),
-                  Text(duration!, style: const TextStyle(fontSize: 14, color: AppColors.textDim)),
-                  const SizedBox(width: 24),
-                ],
-                if (date?.isNotEmpty ?? false) ...[
-                  const Icon(Icons.circle, size: 8, color: AppColors.textDim),
-                  const SizedBox(width: 16),
-                  Flexible(
-                    child: Text(date!,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, color: AppColors.textDim)),
-                  ),
-                ],
-              ]),
-            ],
+                style: AppText.cardTitle.copyWith(fontSize: 27, fontWeight: FontWeight.w600, height: 1.2)),
           ]),
         ),
       ),
@@ -365,9 +341,8 @@ class SquareCard extends StatelessWidget {
 }
 
 class _PlayGlyph extends StatelessWidget {
-  const _PlayGlyph({this.size = 64, this.centered = true, this.icon = Icons.play_arrow_rounded});
-  final double size;
-  final bool centered;
+  const _PlayGlyph({this.icon = Icons.play_arrow_rounded});
+  static const double size = 64;
   final IconData icon;
 
   @override
@@ -382,6 +357,6 @@ class _PlayGlyph extends StatelessWidget {
       ),
       child: Icon(icon, color: Colors.white, size: size * .6),
     );
-    return centered ? Center(child: glyph) : glyph;
+    return Center(child: glyph);
   }
 }
