@@ -106,8 +106,11 @@ class _PromoBody extends StatefulWidget {
 
 class _PromoBodyState extends State<_PromoBody> {
   List<News>? _similar;
+  final _scroll = ScrollController();
 
-  News get n => widget.news;
+  /// Article affiché : change sur place quand on choisit un article similaire.
+  late News _cur = widget.news;
+  News get n => _cur;
 
   @override
   void initState() {
@@ -115,12 +118,32 @@ class _PromoBodyState extends State<_PromoBody> {
     _loadSimilar();
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Affiche l'article choisi sans quitter la page (le focus reste sur la carte).
+  Future<void> _show(News s) async {
+    if (s.slug == _cur.slug) return;
+    setState(() => _cur = s);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    }
+    try {
+      final full = await api.newsItem(s.slug);
+      if (mounted && _cur.slug == s.slug) setState(() => _cur = full);
+    } catch (_) {}
+  }
+
   Future<void> _loadSimilar() async {
     try {
       final cat = widget.category ?? await api.promoCategory();
       final p = await api.news(category: cat, limit: 16);
       if (!mounted) return;
-      setState(() => _similar = p.items.where((x) => x.slug != n.slug).toList());
+      final others = p.items.where((x) => x.slug != widget.news.slug).toList();
+      setState(() => _similar = [widget.news, ...others]);
     } catch (_) {
       if (mounted) setState(() => _similar = const []);
     }
@@ -170,6 +193,7 @@ class _PromoBodyState extends State<_PromoBody> {
     return Stack(children: [
       const Positioned(top: 44, right: 100, child: SizedBox(width: 130, height: 60, child: _Logo())),
       SectionScroll(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(0, 128, 0, 60),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           RevealScope(
@@ -222,7 +246,7 @@ class _PromoBodyState extends State<_PromoBody> {
               ]),
             ),
           ),
-          if (similar == null || similar.isNotEmpty)
+          if (similar == null || similar.length > 1)
             RevealScope(
               child: Padding(
                 padding: const EdgeInsets.only(top: 50),
@@ -239,13 +263,15 @@ class _PromoBodyState extends State<_PromoBody> {
                     HRow(
                       height: 320,
                       padding: const EdgeInsets.symmetric(horizontal: 150),
-                      spacing: 36,
+                      spacing: 30,
+                      // Défilement minimal : la rangée reste pleine quand on change d'article.
+                      alignStart: false,
                       children: [
                         for (final s in similar)
                           _SimilarCard(
                             news: s,
-                            onSelect: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
-                                builder: (_) => PromoScreen(news: s, category: widget.category))),
+                            current: s.slug == n.slug,
+                            onSelect: () => _show(s),
                           ),
                       ],
                     ),
@@ -338,30 +364,47 @@ class _PanelButton extends StatelessWidget {
 }
 
 class _SimilarCard extends StatelessWidget {
-  const _SimilarCard({required this.news, required this.onSelect});
+  const _SimilarCard({required this.news, required this.onSelect, this.current = false});
   final News news;
   final VoidCallback onSelect;
+
+  /// Article actuellement affiché en haut de la page.
+  final bool current;
 
   @override
   Widget build(BuildContext context) {
     final caption = (news.title.isNotEmpty ? news.title : htmlToText(news.excerpt));
+    const w = 250.0;
     return TvFocusable(
       onSelect: onSelect,
       builder: (context, f) => FocusFrame(
         focused: f,
         child: SizedBox(
-          width: 270,
+          width: w,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             SizedBox(
               height: 238,
-              width: 270,
-              child: news.image != null
-                  ? NetImage(news.image)
-                  : Container(
-                      color: const Color(0xFF0E1A14),
-                      padding: const EdgeInsets.all(40),
-                      child: NetImage(null, asset: Logos.crtv, fit: BoxFit.contain),
+              width: w,
+              child: Stack(fit: StackFit.expand, children: [
+                news.image != null
+                    ? NetImage(news.image)
+                    : Container(
+                        color: const Color(0xFF0E1A14),
+                        padding: const EdgeInsets.all(40),
+                        child: NetImage(null, asset: Logos.crtv, fit: BoxFit.contain),
+                      ),
+                if (current)
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      color: AppColors.focus,
+                      child: const Text('À L\'ÉCRAN',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black)),
                     ),
+                  ),
+              ]),
             ),
             const SizedBox(height: 16),
             Text(caption,
