@@ -12,6 +12,9 @@ enum AppTab { home, live, audios, news, videos, guide, search, settings }
 
 const mainTabs = [AppTab.home, AppTab.live, AppTab.audios, AppTab.news, AppTab.videos, AppTab.guide];
 
+/// Onglets de la barre latérale : recherche en haut, pages, puis réglages en bas.
+const railTabs = [AppTab.search, ...mainTabs, AppTab.settings];
+
 extension AppTabX on AppTab {
   String get label => const {
         AppTab.home: 'ACCUEIL',
@@ -36,12 +39,11 @@ extension AppTabX on AppTab {
       }[this]!;
 }
 
-/// Menu : barre d'icônes verticale à gauche, réglages et recherche en haut à gauche,
+/// Menu : barre d'icônes verticale à gauche (recherche, pages, réglages),
 /// logo en haut à droite.
 ///
 /// - ← depuis le bord gauche du contenu : entre dans la barre sur l'onglet actif ;
 /// - ↑ / ↓ dans la barre : la page change dès qu'une icône reçoit le focus ;
-/// - ↑ depuis la première icône : réglages / recherche ;
 /// - → : retour au contenu ([onExit]).
 class TopNav extends StatefulWidget {
   const TopNav({
@@ -72,7 +74,6 @@ class TopNav extends StatefulWidget {
 
 class _TopNavState extends State<TopNav> {
   final _rail = FocusNode(debugLabel: 'rail', canRequestFocus: false, skipTraversal: true);
-  final _top = FocusNode(debugLabel: 'top-buttons', canRequestFocus: false, skipTraversal: true);
 
   /// Menu ouvert (focus dans la barre) : libellés visibles.
   bool _open = false;
@@ -80,15 +81,10 @@ class _TopNavState extends State<TopNav> {
   @override
   void dispose() {
     _rail.dispose();
-    _top.dispose();
     super.dispose();
   }
 
-  List<FocusNode> get _railNodes => [for (final t in mainTabs) widget.tabNodes[t]!];
-  List<FocusNode> get _topNodes => [widget.tabNodes[AppTab.settings]!, widget.tabNodes[AppTab.search]!];
-
-  FocusNode get _currentRail =>
-      mainTabs.contains(widget.current) ? widget.tabNodes[widget.current]! : widget.tabNodes[mainTabs.first]!;
+  List<FocusNode> get _railNodes => [for (final t in railTabs) widget.tabNodes[t]!];
 
   KeyEventResult _railKey(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
@@ -97,11 +93,7 @@ class _TopNavState extends State<TopNav> {
     final i = nodes.indexWhere((n) => n.hasPrimaryFocus);
     if (i < 0) return KeyEventResult.ignored;
     if (k == LogicalKeyboardKey.arrowUp) {
-      if (i > 0) {
-        nodes[i - 1].requestFocus();
-      } else {
-        _topNodes.firstWhere((n) => widget.tabNodes[widget.current] == n, orElse: () => _topNodes.first).requestFocus();
-      }
+      if (i > 0) nodes[i - 1].requestFocus();
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowDown) {
@@ -116,64 +108,10 @@ class _TopNavState extends State<TopNav> {
     return KeyEventResult.ignored;
   }
 
-  KeyEventResult _topKey(FocusNode _, KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
-    final k = e.logicalKey;
-    final nodes = _topNodes;
-    final i = nodes.indexWhere((n) => n.hasPrimaryFocus);
-    if (i < 0) return KeyEventResult.ignored;
-    if (k == LogicalKeyboardKey.arrowLeft) {
-      if (i > 0) nodes[i - 1].requestFocus();
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowRight) {
-      if (i < nodes.length - 1) {
-        nodes[i + 1].requestFocus();
-      } else {
-        widget.onExit();
-      }
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowDown) {
-      // Vers le contenu de la page ouverte (réglages / recherche) ou vers la barre.
-      if (widget.current == AppTab.settings || widget.current == AppTab.search) {
-        widget.onExit();
-      } else {
-        _currentRail.requestFocus();
-      }
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowUp) return KeyEventResult.handled;
-    return KeyEventResult.ignored;
-  }
-
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    const left = Design.gutter + TopNav.railOffset + 11;
     return Stack(clipBehavior: Clip.none, children: [
-      // Réglages + recherche
-      Positioned(
-        left: left,
-        top: 40,
-        child: Focus(
-          focusNode: _top,
-          onKeyEvent: _topKey,
-          child: Row(children: [
-            _RoundButton(
-                icon: Icons.settings_outlined,
-                onSelect: w.onSettings,
-                selected: w.current == AppTab.settings,
-                focusNode: w.tabNodes[AppTab.settings]),
-            const SizedBox(width: 15),
-            _RoundButton(
-                icon: Icons.search_rounded,
-                onSelect: w.onSearch,
-                selected: w.current == AppTab.search,
-                focusNode: w.tabNodes[AppTab.search]),
-          ]),
-        ),
-      ),
       // Logo
       Positioned(
         right: TopNav.railOffset,
@@ -228,14 +166,21 @@ class _TopNavState extends State<TopNav> {
                     border: Border.all(color: const Color(0x14FFFFFF)),
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    for (final t in mainTabs) ...[
+                    for (final t in railTabs) ...[
                       _RailItem(
                           tab: t,
                           open: _open,
                           selected: t == w.current,
                           onSelect: () => w.onTab(t),
                           focusNode: w.tabNodes[t]),
-                      if (t != mainTabs.last) const SizedBox(height: 4),
+                      // Séparateur fin entre la recherche, les pages et les réglages.
+                      if (t == AppTab.search || t == mainTabs.last)
+                        Container(
+                            height: 1,
+                            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                            color: const Color(0x1FFFFFFF))
+                      else if (t != railTabs.last)
+                        const SizedBox(height: 4),
                     ],
                   ]),
                 ),
@@ -253,81 +198,6 @@ class _TextLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Center(
         child: Text('CRTV', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w400, color: AppColors.focus)),
-      );
-}
-
-/// Fond « verre dépoli » des boutons du menu : flou de l'arrière-plan,
-/// voile translucide et léger reflet, sans bordure.
-class _Glass extends StatelessWidget {
-  const _Glass({required this.focused, required this.selected, required this.radius, required this.child, this.width});
-  final bool focused;
-  final bool selected;
-  final BorderRadius radius;
-  final Widget child;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<Color> tint = focused
-        ? const [Color(0x22FFFFFF), Color(0x14FFFFFF)]
-        : selected
-            ? const [Color(0x10FFFFFF), Color(0x08FFFFFF)]
-            : const [Color(0x06FFFFFF), Color(0x02FFFFFF)];
-    final glass = ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: width,
-          height: width ?? 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tint),
-          ),
-          child: child,
-        ),
-      ),
-    );
-    // Au focus : trait rouge en bas du bouton.
-    return Stack(children: [
-      glass,
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: focused ? 1 : 0,
-          child: Container(height: 2, color: AppColors.accent),
-        ),
-      ),
-    ]);
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.onSelect, this.selected = false, this.focusNode});
-  final IconData icon;
-  final VoidCallback onSelect;
-  final bool selected;
-  final FocusNode? focusNode;
-
-  @override
-  Widget build(BuildContext context) => TvFocusable(
-        onSelect: onSelect,
-        // La page change dès que le bouton reçoit le focus (pas besoin d'OK).
-        onFocus: onSelect,
-        focusNode: focusNode,
-        reveal: false,
-        builder: (_, f) => _Glass(
-          focused: f,
-          selected: selected,
-          width: 68,
-          radius: BorderRadius.circular(34),
-          child: Icon(icon, size: 36, color: selected && !f ? AppColors.focus : AppColors.text),
-        ),
       );
 }
 
