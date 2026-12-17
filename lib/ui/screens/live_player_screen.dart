@@ -126,6 +126,9 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       final c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
+        // Plein écran : surface vidéo native d'Android (noire jusqu'à la première image,
+        // jamais verte comme la texture) ; ignoré sur les autres plateformes.
+        viewType: VideoViewType.platformView,
       );
       await c.initialize();
       if (session != _session || !mounted) {

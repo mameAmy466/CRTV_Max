@@ -51,8 +51,8 @@ class _FirstFrameState extends State<FirstFrame> {
     if (!v.isInitialized) return;
     _start ??= v.position;
     // La position avance et le lecteur ne charge plus : des images sont affichées.
-    if (v.isPlaying && !v.isBuffering && v.position > _start! + const Duration(milliseconds: 120)) {
-      _t = Timer(const Duration(milliseconds: 150), () {
+    if (v.isPlaying && !v.isBuffering && v.position > _start! + const Duration(milliseconds: 400)) {
+      _t = Timer(const Duration(milliseconds: 300), () {
         if (mounted) setState(() => _shown = true);
       });
     }
