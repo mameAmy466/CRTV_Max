@@ -70,11 +70,17 @@ class _FirstFrameState extends State<FirstFrame> {
 
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        if (!_shown) widget.placeholder ?? const ColoredBox(color: Colors.black),
-        AnimatedOpacity(
-          opacity: _shown ? 1 : 0,
-          duration: const Duration(milliseconds: 250),
-          child: widget.child,
+        // La vidéo est toujours construite et jamais rendue transparente : sur Android,
+        // une surface native (platformView) ignore l'opacité Flutter et apparaissait
+        // en petit carré / en vert par-dessus l'écran de chargement. On la masque donc
+        // en posant l'écran de chargement (opaque) PAR-DESSUS, qui s'efface ensuite.
+        widget.child,
+        IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: _shown ? 0 : 1,
+            duration: const Duration(milliseconds: 250),
+            child: widget.placeholder ?? const ColoredBox(color: Colors.black),
+          ),
         ),
       ]);
 }

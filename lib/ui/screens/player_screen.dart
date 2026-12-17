@@ -297,8 +297,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
               FirstFrame(
                 controller: c,
                 placeholder: _Artwork(request: r),
-                onShown: () => setState(() => _shown = true),
-                child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+                // Première image : vidéo plein écran, sans contrôles (une touche les affiche).
+                onShown: () {
+                  _hideTimer?.cancel();
+                  setState(() {
+                    _shown = true;
+                    _overlay = false;
+                  });
+                  _rootFocus.requestFocus();
+                },
+                child: Center(child: AspectRatio(aspectRatio: c.value.size.isEmpty ? 16 / 9 : c.value.aspectRatio, child: VideoPlayer(c))),
               ),
             // Voile sombre sous les commandes.
             IgnorePointer(

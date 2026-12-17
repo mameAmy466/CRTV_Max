@@ -348,8 +348,16 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
                     FirstFrame(
                       controller: c,
                       placeholder: _Backdrop(channel: _ch, radio: radio),
-                      onShown: () => setState(() => _shown = true),
-                      child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+                      // Première image : vidéo plein écran, sans contrôles (une touche les affiche).
+                      onShown: () {
+                        _hideTimer?.cancel();
+                        setState(() {
+                          _shown = true;
+                          _overlay = false;
+                        });
+                        _root.requestFocus();
+                      },
+                      child: Center(child: AspectRatio(aspectRatio: c.value.size.isEmpty ? 16 / 9 : c.value.aspectRatio, child: VideoPlayer(c))),
                     )
                   else if (_error == null)
                     _Backdrop(channel: _ch, radio: radio),
