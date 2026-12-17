@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/format.dart';
 import 'disk_cache.dart';
 
 /// Erreur RFC 9457 (application/problem+json) renvoyée par l'API.
@@ -245,7 +246,7 @@ class TveApi {
       'page': page,
       'categories': category,
       'search': search,
-      '_embed': 'wp:featuredmedia,wp:term',
+      '_embed': 'wp:featuredmedia,wp:term,author',
     }));
     final items = body is List
         ? body.whereType<Map>().map((e) => newsFromWordPress(e.cast<String, dynamic>())).toList()
@@ -254,11 +255,22 @@ class TveApi {
   }
 
   Future<News> newsItem(String slug) async {
-    final body = await _getUri(_wp('/posts', {'slug': slug, '_embed': 'wp:featuredmedia,wp:term'}));
+    final body = await _getUri(_wp('/posts', {'slug': slug, '_embed': 'wp:featuredmedia,wp:term,author'}));
     if (body is List && body.isNotEmpty && body.first is Map) {
       return newsFromWordPress((body.first as Map).cast<String, dynamic>());
     }
     throw const TveException(404, 'not_found', 'Article introuvable');
+  }
+
+  /// Catégorie WordPress « Promo d'Antenne » (identifiant), si elle existe.
+  Future<String?> promoCategory() async {
+    final body = await _getUri(_wp('/categories', {'search': 'promo', 'per_page': 20}));
+    if (body is! List) return null;
+    for (final c in body.whereType<Map>()) {
+      final name = htmlToText(c['name']?.toString()).toLowerCase();
+      if (name.contains('promo') && ((c['count'] as num?) ?? 0) > 0) return '${c['id']}';
+    }
+    return null;
   }
 
   Future<List<NewsCategory>> newsCategories() async {

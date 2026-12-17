@@ -440,6 +440,7 @@ class News {
   final DateTime? publishedAt;
   final String? image;
   final List<Ref> categories;
+  final String? author;
 
   const News({
     required this.slug,
@@ -449,6 +450,7 @@ class News {
     this.publishedAt,
     this.image,
     this.categories = const [],
+    this.author,
   });
 
   factory News.fromJson(Json j) => News(
@@ -503,6 +505,11 @@ News newsFromWordPress(Json j) {
     publishedAt: dateGmt != null ? DateTime.tryParse('${dateGmt}Z') : _d(j['date']),
     image: image,
     categories: categories,
+    author: () {
+      final a = _l(embedded['author']);
+      final name = a.isNotEmpty ? htmlToText(_s(a.first['name'])) : '';
+      return name.isEmpty ? null : name;
+    }(),
   );
 }
 
@@ -569,7 +576,7 @@ class Playback {
 
   const Playback({required this.protocol, required this.url, this.expiresAt});
 
-  bool get isNativelyPlayable => protocol == 'hls' || protocol == 'audio';
+  bool get isNativelyPlayable => protocol == 'hls' || protocol == 'audio' || protocol == 'mp4';
 
   factory Playback.fromJson(Json j) {
     final urls = _m(j['urls']);

@@ -12,6 +12,7 @@ import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
+import 'promo_screen.dart';
 import 'shell.dart';
 import 'video_screen.dart';
 
@@ -567,16 +568,30 @@ class _Capsule {
 }
 
 /// « Promo d'antenne » : émissions mises en avant.
+/// Promo d'antenne : articles WordPress de la catégorie « Promo d'Antenne »
+/// (comme crtv.cm) ; à défaut, les émissions mises en avant de l'API TVE.
 class _PromoSection extends StatelessWidget {
   const _PromoSection();
 
+  static Future<_Promos> _load() async {
+    try {
+      final cat = await api.promoCategory();
+      if (cat != null) {
+        final p = await api.news(category: cat, limit: 20);
+        if (p.items.isNotEmpty) return _Promos(cat, p.items, const []);
+      }
+    } catch (_) {}
+    final shows = await api.shows(featured: true, kind: 'tv', limit: 20);
+    return _Promos(null, const [], shows.items);
+  }
+
   @override
-  Widget build(BuildContext context) => AsyncView<Paged<Show>>(
+  Widget build(BuildContext context) => AsyncView<_Promos>(
         compact: true,
         loading: const SkeletonRow(
             cardWidth: 405, cardHeight: 590, count: 4, padding: EdgeInsets.symmetric(horizontal: 120)),
-        load: () => api.shows(featured: true, kind: 'tv', limit: 20),
-        isEmpty: (p) => p.items.isEmpty,
+        load: _load,
+        isEmpty: (p) => p.news.isEmpty && p.shows.isEmpty,
         builder: (context, p) => RevealScope(
           child: _Section(
             title: 'Promo d\'antenne',
@@ -584,7 +599,13 @@ class _PromoSection extends StatelessWidget {
               height: 640,
               perScreen: 4,
               children: [
-                for (final s in p.items)
+                for (final n in p.news)
+                  PortraitCard(
+                    title: n.title.isNotEmpty ? n.title : htmlToText(n.excerpt),
+                    image: n.image,
+                    onSelect: () => PromoScreen.open(context, n, category: p.category),
+                  ),
+                for (final s in p.shows)
                   PortraitCard(
                     title: s.title,
                     image: s.portraitImage,
@@ -595,4 +616,11 @@ class _PromoSection extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _Promos {
+  const _Promos(this.category, this.news, this.shows);
+  final String? category;
+  final List<News> news;
+  final List<Show> shows;
 }
