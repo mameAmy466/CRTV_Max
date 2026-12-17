@@ -224,8 +224,10 @@ class TveApi {
       _page('/external-videos', ExternalVideo.fromJson, {'feed': feed, 'limit': limit, 'cursor': cursor});
 
   // -------------------------------------------------------------- Audios
-  Future<Paged<Audio>> audios({String? show, String? channel, int limit = 20, String? cursor}) =>
-      _page('/audios', Audio.fromJson, {'show': show, 'channel': channel, 'limit': limit, 'cursor': cursor});
+  /// [origin] : record (émissions enregistrées), upload ou external (podcasts).
+  Future<Paged<Audio>> audios({String? show, String? channel, String? origin, int limit = 20, String? cursor}) =>
+      _page('/audios', Audio.fromJson,
+          {'show': show, 'channel': channel, 'origin': origin, 'limit': limit, 'cursor': cursor});
 
   // --------------------------------------------------------- Actualités
   // Source : site WordPress de la CRTV (AppConfig.newsBaseUrl), pas l'API TVE.
