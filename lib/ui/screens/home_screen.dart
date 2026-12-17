@@ -297,51 +297,60 @@ class _NewsSectionState extends State<_NewsSection> {
             cardWidth: 416, cardHeight: 252, caption: false, padding: EdgeInsets.symmetric(horizontal: 120)),
         load: _load,
         isEmpty: (p) => p.items.isEmpty,
-        builder: (context, p) => RevealScope(
-          child: _Section(
-            title: 'Dernières actualités',
-            subtitle: 'L’essentiel de l’actualité nationale',
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Focus(
-                canRequestFocus: false,
-                skipTraversal: true,
-                onFocusChange: (has) {
-                  if (!has && _focused != null) setState(() => _focused = null);
-                },
-                // Deux rangées de cartes : la moitié des articles sur chacune.
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final (from, to) in [
-                    (0, (p.items.length + 1) ~/ 2),
-                    ((p.items.length + 1) ~/ 2, p.items.length),
-                  ])
-                    if (to > from)
-                      Padding(
-                        padding: EdgeInsets.only(top: from == 0 ? 0 : 30),
-                        child: HRow(
-                          height: 260,
-                          children: [
-                            for (var i = from; i < to; i++)
-                              NewsCard(
-                                news: p.items[i],
-                                withImage: i == (_focused ?? 0),
-                                onFocus: () {
-                                  if (_focused != i) setState(() => _focused = i);
-                                },
-                                onSelect: () => Go.news(context, p.items[i]),
-                              ),
-                          ],
+        builder: (context, page) {
+          // Pas de carte vide : on écarte les articles sans titre ni description.
+          final items = [
+            for (final n in page.items)
+              if (htmlToText(n.title).trim().isNotEmpty || htmlToText(n.excerpt).trim().isNotEmpty) n
+          ];
+          if (items.isEmpty) return const SizedBox.shrink();
+          final p = Paged(items, page.nextCursor);
+          return RevealScope(
+            child: _Section(
+              title: 'Dernières actualités',
+              subtitle: 'L’essentiel de l’actualité nationale',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onFocusChange: (has) {
+                    if (!has && _focused != null) setState(() => _focused = null);
+                  },
+                  // Deux rangées de cartes : la moitié des articles sur chacune.
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final (from, to) in [
+                      (0, (p.items.length + 1) ~/ 2),
+                      ((p.items.length + 1) ~/ 2, p.items.length),
+                    ])
+                      if (to > from)
+                        Padding(
+                          padding: EdgeInsets.only(top: from == 0 ? 0 : 30),
+                          child: HRow(
+                            height: 260,
+                            children: [
+                              for (var i = from; i < to; i++)
+                                NewsCard(
+                                  news: p.items[i],
+                                  withImage: i == (_focused ?? 0),
+                                  onFocus: () {
+                                    if (_focused != i) setState(() => _focused = i);
+                                  },
+                                  onSelect: () => Go.news(context, p.items[i]),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                ]),
-              ),
-              const SizedBox(height: 30),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 12),
-                child: NewsTicker(items: p.items),
-              ),
-            ]),
-          ),
-        ),
+                  ]),
+                ),
+                const SizedBox(height: 30),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Design.gutter - 12),
+                  child: NewsTicker(items: p.items),
+                ),
+              ]),
+            ),
+          );
+        },
       );
 }
 
@@ -367,7 +376,10 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final cat =
         widget.items.first.categories.isNotEmpty ? widget.items.first.categories.first.name.toUpperCase() : 'À LA UNE';
-    final text = widget.items.map((n) => n.title).join('     •     ');
+    final text = widget.items
+        .map((n) => htmlToText(n.title).trim().isNotEmpty ? htmlToText(n.title).trim() : htmlToText(n.excerpt).trim())
+        .where((t) => t.isNotEmpty)
+        .join('     •     ');
     return Container(
       height: 50,
       color: const Color(0xFF13211A),

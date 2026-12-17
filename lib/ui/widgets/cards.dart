@@ -248,6 +248,10 @@ class NewsCard extends StatelessWidget {
     final showImage = withImage;
     final hasPhoto = news.image != null && news.image!.isNotEmpty;
     final desc = htmlToText(news.excerpt).trim();
+    final title = htmlToText(news.title).trim();
+    // Sans titre : la description prend sa place (3 lignes), jamais de carte vide.
+    final hasTitle = title.isNotEmpty;
+    final both = hasTitle && desc.isNotEmpty && showImage;
     final kicker = [
       if (news.categories.isNotEmpty) news.categories.first.name.toUpperCase(),
       if (news.publishedAt != null) shortDate(news.publishedAt),
@@ -289,12 +293,18 @@ class NewsCard extends StatelessWidget {
               padding: EdgeInsets.only(left: showImage ? 0 : 10, top: 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(kicker, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.kicker),
-                SizedBox(height: showImage && desc.isNotEmpty ? 16 : 38),
-                Text(news.title,
-                    maxLines: showImage && desc.isNotEmpty ? 2 : 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.cardTitle.copyWith(fontSize: 25)),
-                if (showImage && desc.isNotEmpty) ...[
+                SizedBox(height: both ? 16 : 38),
+                if (hasTitle)
+                  Text(title,
+                      maxLines: both ? 2 : 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.cardTitle.copyWith(fontSize: 25))
+                else
+                  Text(desc,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.cardTitle.copyWith(fontSize: 23, fontWeight: FontWeight.w400)),
+                if (both) ...[
                   const SizedBox(height: 10),
                   Text(desc,
                       maxLines: 3,
