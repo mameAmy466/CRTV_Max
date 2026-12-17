@@ -100,8 +100,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
         // Plein écran : surface vidéo native d'Android (noire jusqu'à la première image,
-        // jamais verte comme la texture) ; ignoré sur les autres plateformes.
-        viewType: VideoViewType.platformView,
+        // jamais verte comme la texture). Audio seul : mode texture habituel.
+        viewType: r.audioOnly ? VideoViewType.textureView : VideoViewType.platformView,
       );
       _ctrl = c;
       _shown = false;

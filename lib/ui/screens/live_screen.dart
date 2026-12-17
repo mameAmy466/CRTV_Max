@@ -203,8 +203,6 @@ class _LivePreviewState extends State<LivePreview> {
       final c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
-        // Surface vidéo native d'Android : noire avant la première image, jamais verte.
-        viewType: VideoViewType.platformView,
       );
       _c = c;
       c.addListener(() {
