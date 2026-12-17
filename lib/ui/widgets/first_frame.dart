@@ -11,7 +11,8 @@ import 'package:video_player/video_player.dart';
 /// (visuel de la chaîne, noir…) tant que la lecture n'a pas réellement avancé, puis la
 /// vidéo apparaît en fondu.
 class FirstFrame extends StatefulWidget {
-  const FirstFrame({super.key, required this.controller, required this.child, this.placeholder});
+  const FirstFrame({super.key, required this.controller, required this.child, this.placeholder, this.onShown});
+  final VoidCallback? onShown;
   final VideoPlayerController controller;
   final Widget child;
   final Widget? placeholder;
@@ -53,7 +54,9 @@ class _FirstFrameState extends State<FirstFrame> {
     // La position avance et le lecteur ne charge plus : des images sont affichées.
     if (v.isPlaying && !v.isBuffering && v.position > _start! + const Duration(milliseconds: 400)) {
       _t = Timer(const Duration(milliseconds: 300), () {
-        if (mounted) setState(() => _shown = true);
+        if (!mounted) return;
+        setState(() => _shown = true);
+        widget.onShown?.call();
       });
     }
   }

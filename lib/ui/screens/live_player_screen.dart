@@ -11,6 +11,7 @@ import '../../services/app_data.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/first_frame.dart';
+import '../widgets/live_loading.dart';
 import '../widgets/focusable.dart';
 
 /// Lecteur plein écran des directs (TV et radio).
@@ -359,7 +360,8 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
               ),
             ),
             // Indicateur de connexion (même contrôles masqués)
-            if (_connecting && _error == null)
+            // (Avant la vidéo, l'écran de chargement a déjà son propre indicateur.)
+            if (_connecting && _error == null && ready)
               const Center(
                 child: SizedBox(
                   width: 150,
@@ -508,8 +510,12 @@ class _Backdrop extends StatelessWidget {
         ),
       );
     }
-    // TV : écran noir jusqu'à la première image de la vidéo (pas d'image de programme).
-    return const ColoredBox(color: Colors.black);
+    // TV : écran de chargement du direct jusqu'à la première image de la vidéo.
+    return LiveLoading(
+      logo: channel.logo,
+      assetLogo: channel.assetLogo,
+      title: [channel.name, channel.now?.current?.showTitle].whereType<String>().join('  ·  '),
+    );
   }
 }
 

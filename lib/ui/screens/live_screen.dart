@@ -10,6 +10,7 @@ import '../actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/first_frame.dart';
+import '../widgets/live_loading.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/focusable.dart';
 import 'shell.dart';
@@ -252,10 +253,7 @@ class _LivePreviewState extends State<LivePreview> {
             FirstFrame(
               controller: c,
               // Noir + chargement jusqu'à la première image (pas d'image de programme).
-              placeholder: const ColoredBox(
-                color: Colors.black,
-                child: Center(child: CircularProgressIndicator(color: AppColors.focus)),
-              ),
+              placeholder: LiveLoading(logo: ch.logo, assetLogo: ch.assetLogo, compact: true),
               child: FittedBox(
                 fit: BoxFit.cover,
                 clipBehavior: Clip.hardEdge,
@@ -273,7 +271,10 @@ class _LivePreviewState extends State<LivePreview> {
                   asset: slot?.showPoster == null ? ch.assetLogo : null,
                   fit: ch.isRadio ? BoxFit.contain : BoxFit.cover),
             ),
-          if (c != null && !ready && !_failed) const Center(child: CircularProgressIndicator(color: AppColors.focus)),
+          if (c != null && !ready && !_failed && !ch.isRadio)
+            LiveLoading(logo: ch.logo, assetLogo: ch.assetLogo, compact: true),
+          if (c != null && !ready && !_failed && ch.isRadio)
+            const Center(child: CircularProgressIndicator(color: AppColors.focus)),
           if (_failed)
             const Center(
               child: Text('Aperçu indisponible', style: TextStyle(fontSize: 24, color: AppColors.textDim)),

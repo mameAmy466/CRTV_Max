@@ -12,6 +12,7 @@ import '../../utils/format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/first_frame.dart';
+import '../widgets/live_loading.dart';
 import '../widgets/focusable.dart';
 
 /// Demande de lecture : la résolution de l'URL est différée car les URLs sont signées
@@ -66,6 +67,9 @@ class PlayerScreen extends StatefulWidget {
 
 class _PlayerScreenState extends State<PlayerScreen> {
   VideoPlayerController? _ctrl;
+
+  /// Première image affichée (avant : écran de chargement, sans autre indicateur).
+  bool _shown = false;
   String? _error;
   bool _overlay = true;
   Timer? _hideTimer;
@@ -100,6 +104,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         viewType: VideoViewType.platformView,
       );
       _ctrl = c;
+      _shown = false;
       old?.removeListener(_onTick);
       await old?.dispose();
       c.addListener(_onTick);
@@ -289,6 +294,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               FirstFrame(
                 controller: c,
                 placeholder: _Artwork(request: r),
+                onShown: () => setState(() => _shown = true),
                 child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
               ),
             // Voile sombre sous les commandes.
@@ -308,7 +314,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
             ),
-            if (_error == null && (!ready || c.value.isBuffering))
+            if (_error == null && (r.audioOnly ? (!ready || c.value.isBuffering) : (_shown && ready && c.value.isBuffering)))
               const Center(
                 child: SizedBox(
                   width: 150,
@@ -349,7 +355,7 @@ class _Artwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!request.audioOnly) {
-      return const ColoredBox(color: Colors.black);
+      return LiveLoading(label: 'Chargement de la vidéo', title: request.title);
     }
     return AppBackground(
       child: Center(
