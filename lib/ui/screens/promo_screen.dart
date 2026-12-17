@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
-import '../../services/app_data.dart';
 import '../../utils/format.dart';
 import '../actions.dart';
 import '../logos.dart';
@@ -29,7 +28,7 @@ class PromoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SubPage(
-      okLabel: 'Regarder la chaîne',
+      okLabel: 'Sélectionner',
       child: AsyncView<News>(
         loading: const SkeletonPage(),
         load: () async {
@@ -50,12 +49,14 @@ class PromoScreen extends StatelessWidget {
   }
 }
 
-/// Média trouvé dans le contenu de l'article.
+/// Vidéo trouvée dans la description de l'article (rien si l'article n'en a pas).
 class _Media {
-  const _Media({this.image, this.video, this.youtube = false});
-  final String? image;
-  final String? video; // URL lisible (mp4 / m3u8)
-  final bool youtube;
+  const _Media({this.image, this.video, this.embed});
+  final String? image; // miniature de la vidéo
+  final String? video; // URL lisible dans l'app (mp4 / m3u8)
+  final String? embed; // youtube | dailymotion (non lisible sur la TV)
+
+  bool get hasVideo => video != null || embed != null;
 
   static _Media parse(News n) {
     final html = n.content ?? '';
@@ -63,35 +64,23 @@ class _Media {
     for (final re in [
       RegExp(r'''<video[^>]+src=["']([^"']+)''', caseSensitive: false),
       RegExp(r'''<source[^>]+src=["']([^"']+)''', caseSensitive: false),
-      RegExp(r'''["'](https?://[^"']+\.(?:mp4|m3u8)(?:\?[^"']*)?)["']''', caseSensitive: false),
+      RegExp(r'''["'](https?://[^"'\s]+\.(?:mp4|m3u8)(?:\?[^"']*)?)["']''', caseSensitive: false),
     ]) {
       video ??= re.firstMatch(html)?.group(1);
     }
-    String? image;
-    var youtube = false;
-    final yt = RegExp(r'(?:youtube\.com/(?:embed/|watch\?v=)|youtu\.be/)([\w-]{11})').firstMatch(html);
-    if (yt != null) {
-      youtube = true;
-      image = 'https://img.youtube.com/vi/${yt.group(1)}/hqdefault.jpg';
+    String? image = RegExp(r'''<video[^>]+poster=["']([^"']+)''', caseSensitive: false).firstMatch(html)?.group(1);
+    String? embed;
+    final yt = RegExp(r'(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|shorts/)|youtu\.be/)([\w-]{11})')
+        .firstMatch(html);
+    final dm = RegExp(r'(?:dailymotion\.com/(?:embed/)?video/|dai\.ly/)([a-zA-Z0-9]+)').firstMatch(html);
+    if (video == null && yt != null) {
+      embed = 'youtube';
+      image ??= 'https://img.youtube.com/vi/${yt.group(1)}/hqdefault.jpg';
+    } else if (video == null && dm != null) {
+      embed = 'dailymotion';
+      image ??= 'https://www.dailymotion.com/thumbnail/video/${dm.group(1)}';
     }
-    final poster = RegExp(r'''<video[^>]+poster=["']([^"']+)''', caseSensitive: false).firstMatch(html);
-    image ??= poster?.group(1);
-    // Sinon : première image du contenu différente du visuel à la une.
-    if (image == null) {
-      for (final m in RegExp(r'''<img[^>]+src=["']([^"']+)''', caseSensitive: false).allMatches(html)) {
-        final src = m.group(1)!;
-        if (n.image == null || !_sameImage(src, n.image!)) {
-          image = src;
-          break;
-        }
-      }
-    }
-    return _Media(image: image, video: video, youtube: youtube);
-  }
-
-  static bool _sameImage(String a, String b) {
-    String base(String u) => u.split('/').last.split('?').first.replaceAll(RegExp(r'-\d+x\d+(?=\.)'), '');
-    return base(a) == base(b);
+    return _Media(image: image, video: video, embed: embed);
   }
 }
 
@@ -149,38 +138,20 @@ class _PromoBodyState extends State<_PromoBody> {
     }
   }
 
-  /// Chaîne évoquée par l'article (CRTV Sports, CRTV News…), sinon CRTV.
-  Channel _channel() {
-    final text = '${n.title} ${htmlToText(n.content)}'.toLowerCase();
-    String slug = 'crtv';
-    if (text.contains('crtv sport') || text.contains('crtv sports')) {
-      slug = 'crtv-sport';
-    } else if (text.contains('crtv news')) {
-      slug = 'crtv-news';
-    }
-    final all = AppData.channels.where((c) => !c.isRadio);
-    final match = all.where((c) => c.slug == slug);
-    if (match.isNotEmpty) return match.first;
-    if (all.isNotEmpty) return all.first;
-    return Channel(slug: slug, name: slug.toUpperCase().replaceAll('-', ' '), kind: 'tv');
-  }
-
   void _watch(_Media m) {
     final v = m.video;
-    if (v != null) {
-      PlayerScreen.open(
-        context,
-        PlayRequest(
-          title: n.title,
-          kicker: 'PROMO D\'ANTENNE',
-          artwork: m.image ?? n.image,
-          resolve: () async =>
-              Playback(protocol: v.toLowerCase().contains('.m3u8') ? 'hls' : 'mp4', url: v),
-        ),
-      );
-    } else {
-      Go.channel(context, _channel());
-    }
+    PlayerScreen.open(
+      context,
+      PlayRequest(
+        title: n.title,
+        kicker: 'PROMO D\'ANTENNE',
+        artwork: m.image ?? n.image,
+        resolve: () async => v != null
+            ? Playback(protocol: v.toLowerCase().contains('.m3u8') ? 'hls' : 'mp4', url: v)
+            // YouTube / Dailymotion : le lecteur explique que la vidéo n'est pas lisible sur la TV.
+            : Playback(protocol: m.embed ?? 'youtube', url: ''),
+      ),
+    );
   }
 
   @override
@@ -291,6 +262,7 @@ class _Logo extends StatelessWidget {
 }
 
 /// Encart média : visuel de la vidéo / de l'émission promue + « REGARDER ».
+/// Encart : la vidéo de la description + « REGARDER » ; sans vidéo, le texte seul.
 class _MediaPanel extends StatelessWidget {
   const _MediaPanel({required this.news, required this.media, required this.onWatch, required this.onRead});
   final News news;
@@ -300,31 +272,36 @@ class _MediaPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final excerpt = htmlToText(news.excerpt ?? news.content);
+    if (!media.hasVideo) {
+      final text = htmlToText(news.content).trim().isNotEmpty ? htmlToText(news.content) : htmlToText(news.excerpt);
+      if (text.trim().isEmpty) return const SizedBox.shrink();
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(30, 26, 30, 26),
+        color: const Color(0xFF132A1D),
+        child: Text(text.trim(),
+            maxLines: 7,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 26, height: 1.5, color: AppColors.textDim)),
+      );
+    }
     return Container(
       height: 250,
       padding: const EdgeInsets.all(20),
       color: const Color(0xFF132A1D),
       child: Row(children: [
-        if (media.image != null)
-          SizedBox(width: 375, height: 210, child: NetImage(media.image))
-        else
-          Expanded(
-            child: Text(excerpt,
-                maxLines: 5,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 25, height: 1.45, color: AppColors.textDim)),
-          ),
-        if (media.image != null) const Spacer() else const SizedBox(width: 30),
+        SizedBox(
+          width: 375,
+          height: 210,
+          child: Stack(fit: StackFit.expand, children: [
+            NetImage(media.image ?? news.image),
+            const Center(child: Icon(Icons.play_circle_outline_rounded, size: 72, color: Colors.white70)),
+          ]),
+        ),
+        const Spacer(),
         RowFocusTrap(
           remember: false,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _PanelButton(autofocus: true, icon: Icons.play_arrow_rounded, label: 'REGARDER', onSelect: onWatch),
-            if (htmlToText(news.content).length > 40) ...[
-              const SizedBox(height: 16),
-              _PanelButton(icon: Icons.article_outlined, label: 'LIRE L\'ARTICLE', onSelect: onRead),
-            ],
-          ]),
+          child: _PanelButton(autofocus: true, icon: Icons.play_arrow_rounded, label: 'REGARDER', onSelect: onWatch),
         ),
         const SizedBox(width: 22),
       ]),
