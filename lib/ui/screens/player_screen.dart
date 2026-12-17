@@ -272,9 +272,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget build(BuildContext context) {
     final c = _ctrl;
     final ready = c != null && c.value.isInitialized;
-    final showOverlay = _overlay || r.audioOnly || _error != null;
+    // Pendant le chargement de la vidéo : uniquement le logo de chargement.
+    final loading = !r.audioOnly && !_shown && _error == null;
+    final showOverlay = !loading && (_overlay || r.audioOnly || _error != null);
     // Retour : si les contrôles sont affichés, on les masque ; sinon on quitte le lecteur.
-    final canHide = _overlay && !r.audioOnly && _error == null && ready;
+    final canHide = showOverlay && !r.audioOnly && _error == null && ready;
     return PopScope(
       canPop: !canHide,
       onPopInvokedWithResult: (didPop, _) {
@@ -289,7 +291,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           focusNode: _rootFocus,
           onKeyEvent: _onRootKey,
           child: Stack(fit: StackFit.expand, children: [
-            if (r.audioOnly || !ready) _Artwork(request: r),
+            // En cas d'erreur, plus d'anneau de chargement derrière le message.
+            if (r.audioOnly || (!ready && _error == null)) _Artwork(request: r),
             if (ready && !r.audioOnly)
               FirstFrame(
                 controller: c,
@@ -355,7 +358,7 @@ class _Artwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!request.audioOnly) {
-      return LiveLoading(label: 'Chargement de la vidéo', title: request.title);
+      return const LiveLoading();
     }
     return AppBackground(
       child: Center(

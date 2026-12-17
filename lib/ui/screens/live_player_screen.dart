@@ -60,6 +60,9 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
   bool _connecting = false;
   bool _overlay = true;
 
+  /// Première image affichée : avant, seul le logo de chargement est visible.
+  bool _shown = false;
+
   /// Vrai après une pause : la lecture est en retard sur le direct.
   bool _behind = false;
   int _retries = 0;
@@ -122,6 +125,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       _ctrl = null;
       _error = null;
       _connecting = true;
+      _shown = false;
     });
     await old?.dispose();
     try {
@@ -319,13 +323,15 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
     final c = _ctrl;
     final ready = c != null && c.value.isInitialized;
     final radio = _ch.isRadio;
-    final showOverlay = _overlay || radio || _error != null;
+    // Pendant le chargement du direct : uniquement le logo de chargement.
+    final loading = !radio && !_shown && _error == null;
+    final showOverlay = !loading && (_overlay || radio || _error != null);
     final slot = _ch.now?.current;
     final next = _ch.now?.next;
 
     return PopScope(
       // Retour : masque d'abord les contrôles (vidéo), puis quitte.
-      canPop: !(_overlay && !radio && _error == null),
+      canPop: !(showOverlay && !radio && _error == null),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _hide();
       },
@@ -342,9 +348,10 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
                     FirstFrame(
                       controller: c,
                       placeholder: _Backdrop(channel: _ch, radio: radio),
+                      onShown: () => setState(() => _shown = true),
                       child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
                     )
-                  else
+                  else if (_error == null)
                     _Backdrop(channel: _ch, radio: radio),
                   // Voile sous les contrôles
                   IgnorePointer(
@@ -622,11 +629,7 @@ class _Backdrop extends StatelessWidget {
       );
     }
     // TV : écran de chargement du direct jusqu'à la première image de la vidéo.
-    return LiveLoading(
-      logo: channel.logo,
-      assetLogo: channel.assetLogo,
-      title: [channel.name, channel.now?.current?.showTitle].whereType<String>().join('  ·  '),
-    );
+    return LiveLoading(logo: channel.logo, assetLogo: channel.assetLogo);
   }
 }
 
