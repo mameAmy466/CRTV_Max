@@ -227,11 +227,19 @@ class PortraitCard extends StatelessWidget {
 /// Carte actualité (avec ou sans image).
 class NewsCard extends StatelessWidget {
   const NewsCard(
-      {super.key, required this.news, required this.onSelect, this.withImage = false, this.autofocus = false});
+      {super.key,
+      required this.news,
+      required this.onSelect,
+      this.withImage = false,
+      this.autofocus = false,
+      this.onFocus});
   final News news;
   final VoidCallback onSelect;
+
+  /// Carte élargie avec la photo (la carte focalisée de la rangée, sinon la première).
   final bool withImage;
   final bool autofocus;
+  final VoidCallback? onFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -244,8 +252,10 @@ class NewsCard extends StatelessWidget {
       outline: true,
       autofocus: autofocus,
       onSelect: onSelect,
+      onFocus: onFocus,
       builder: (context, f) => AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
         width: showImage ? 702 : 416,
         height: 252,
         padding: const EdgeInsets.all(18),
@@ -254,7 +264,7 @@ class NewsCard extends StatelessWidget {
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (showImage) ...[
-            SizedBox(width: 306, child: NetImage(news.image)),
+            SizedBox(width: 306, child: ClipRect(child: NetImage(news.image))),
             const SizedBox(width: 20),
           ],
           Expanded(

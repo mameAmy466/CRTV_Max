@@ -277,27 +277,51 @@ class _NextBadge extends StatelessWidget {
       );
 }
 
-class _NewsSection extends StatelessWidget {
+class _NewsSection extends StatefulWidget {
   const _NewsSection();
+
+  @override
+  State<_NewsSection> createState() => _NewsSectionState();
+}
+
+class _NewsSectionState extends State<_NewsSection> {
+  /// Carte focalisée : elle s'élargit et montre sa photo. Hors de la rangée,
+  /// c'est la première carte qui est ouverte.
+  int? _focused;
+  late final Future<Paged<News>> Function() _load = () => api.news(limit: 12);
 
   @override
   Widget build(BuildContext context) => AsyncView<Paged<News>>(
         compact: true,
         loading: const SkeletonRow(
             cardWidth: 416, cardHeight: 252, caption: false, padding: EdgeInsets.symmetric(horizontal: 120)),
-        load: () => api.news(limit: 12),
+        load: _load,
         isEmpty: (p) => p.items.isEmpty,
         builder: (context, p) => RevealScope(
           child: _Section(
             title: 'Dernières actualités',
             subtitle: 'L’essentiel de l’actualité nationale',
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              HRow(
-                height: 260,
-                children: [
-                  for (var i = 0; i < p.items.length; i++)
-                    NewsCard(news: p.items[i], withImage: i == 0, onSelect: () => Go.news(context, p.items[i])),
-                ],
+              Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (has) {
+                  if (!has && _focused != null) setState(() => _focused = null);
+                },
+                child: HRow(
+                  height: 260,
+                  children: [
+                    for (var i = 0; i < p.items.length; i++)
+                      NewsCard(
+                        news: p.items[i],
+                        withImage: i == (_focused ?? 0),
+                        onFocus: () {
+                          if (_focused != i) setState(() => _focused = i);
+                        },
+                        onSelect: () => Go.news(context, p.items[i]),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 30),
               Padding(
