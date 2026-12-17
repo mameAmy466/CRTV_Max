@@ -308,20 +308,31 @@ class _NewsSectionState extends State<_NewsSection> {
                 onFocusChange: (has) {
                   if (!has && _focused != null) setState(() => _focused = null);
                 },
-                child: HRow(
-                  height: 260,
-                  children: [
-                    for (var i = 0; i < p.items.length; i++)
-                      NewsCard(
-                        news: p.items[i],
-                        withImage: i == (_focused ?? 0),
-                        onFocus: () {
-                          if (_focused != i) setState(() => _focused = i);
-                        },
-                        onSelect: () => Go.news(context, p.items[i]),
+                // Deux rangées de cartes : la moitié des articles sur chacune.
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (from, to) in [
+                    (0, (p.items.length + 1) ~/ 2),
+                    ((p.items.length + 1) ~/ 2, p.items.length),
+                  ])
+                    if (to > from)
+                      Padding(
+                        padding: EdgeInsets.only(top: from == 0 ? 0 : 30),
+                        child: HRow(
+                          height: 260,
+                          children: [
+                            for (var i = from; i < to; i++)
+                              NewsCard(
+                                news: p.items[i],
+                                withImage: i == (_focused ?? 0),
+                                onFocus: () {
+                                  if (_focused != i) setState(() => _focused = i);
+                                },
+                                onSelect: () => Go.news(context, p.items[i]),
+                              ),
+                          ],
+                        ),
                       ),
-                  ],
-                ),
+                ]),
               ),
               const SizedBox(height: 30),
               Padding(
