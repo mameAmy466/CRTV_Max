@@ -103,7 +103,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
         // Plein écran : surface vidéo native d'Android (noire jusqu'à la première image,
         // jamais verte comme la texture). Audio seul : mode texture habituel.
-        viewType: VideoViewType.textureView,
+        // Surface native : en mode texture, les décodeurs Realtek donnent une image verte.
+        viewType: r.audioOnly ? VideoViewType.textureView : VideoViewType.platformView,
       );
       _ctrl = c;
       _shown = false;

@@ -223,6 +223,8 @@ class _LivePreviewState extends State<LivePreview> {
       c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
+        // Surface native : en mode texture, les décodeurs Realtek donnent une carte verte.
+        viewType: VideoViewType.platformView,
       );
       _c = c;
       c.addListener(() {
@@ -277,12 +279,10 @@ class _LivePreviewState extends State<LivePreview> {
               controller: c,
               // Noir + chargement jusqu'à la première image (pas d'image de programme).
               placeholder: LiveLoading(logo: ch.logo, assetLogo: ch.assetLogo, compact: true),
-              child: FittedBox(
-                fit: BoxFit.cover,
-                clipBehavior: Clip.hardEdge,
-                child: SizedBox(
-                  width: c.value.size.width,
-                  height: c.value.size.height,
+              // Vidéo entière (pas de rognage : une surface native ne se découpe pas).
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: c.value.size.isEmpty ? 16 / 9 : c.value.aspectRatio,
                   child: VideoPlayer(c),
                 ),
               ),

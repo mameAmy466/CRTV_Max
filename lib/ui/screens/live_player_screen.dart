@@ -143,7 +143,9 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
         // Plein écran TV : surface vidéo native d'Android (noire jusqu'à la première
         // image, jamais verte comme la texture). Radio (son seul) : mode texture
         // habituel — la surface native sans image fait planter l'application.
-        viewType: VideoViewType.textureView,
+        // Surface native (SurfaceView) : les décodeurs Realtek des TV sortent une image
+        // VERTE en mode texture. Radio : texture (pas d'image, et la surface native plantait).
+        viewType: _ch.isRadio ? VideoViewType.textureView : VideoViewType.platformView,
       );
       await c.initialize();
       if (session != _session || !mounted) {
