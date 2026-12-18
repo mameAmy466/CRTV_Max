@@ -527,21 +527,20 @@ class _GuideScreenState extends State<GuideScreen> {
       child: ch == null
           ? const Shimmer(
               child: Row(children: [
-                SkeletonBox(width: 580, height: 322),
+                SkeletonBox(width: 450, height: 325),
                 SizedBox(width: 56),
                 Expanded(child: SkeletonText()),
               ]),
             )
           : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
-                width: 580,
+                width: 450,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LivePreview(
                     key: ValueKey(ch.slug),
                     channel: ch,
                     badge: _badge(s),
-                    videoHeight: 250,
                     barHeight: 72,
                     backLabel: 'Retour au guide TV',
                     playFocus: _play,

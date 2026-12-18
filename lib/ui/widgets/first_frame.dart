@@ -11,7 +11,17 @@ import 'package:video_player/video_player.dart';
 /// (visuel de la chaîne, noir…) tant que la lecture n'a pas réellement avancé, puis la
 /// vidéo apparaît en fondu.
 class FirstFrame extends StatefulWidget {
-  const FirstFrame({super.key, required this.controller, required this.child, this.placeholder, this.onShown});
+  const FirstFrame({
+    super.key,
+    required this.controller,
+    required this.child,
+    this.placeholder,
+    this.onShown,
+    this.initiallyShown = false,
+  });
+
+  /// Lecteur repris déjà en lecture (aperçu ⇄ plein écran) : vidéo affichée aussitôt.
+  final bool initiallyShown;
   final VoidCallback? onShown;
   final VideoPlayerController controller;
   final Widget child;
@@ -30,7 +40,18 @@ class _FirstFrameState extends State<FirstFrame> {
   void initState() {
     super.initState();
     widget.controller.addListener(_check);
-    _check();
+    _initial();
+  }
+
+  void _initial() {
+    if (widget.initiallyShown && widget.controller.value.isInitialized) {
+      _shown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onShown?.call();
+      });
+    } else {
+      _check();
+    }
   }
 
   @override
@@ -42,7 +63,7 @@ class _FirstFrameState extends State<FirstFrame> {
       _shown = false;
       _start = null;
       widget.controller.addListener(_check);
-      _check();
+      _initial();
     }
   }
 

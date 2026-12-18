@@ -65,6 +65,9 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
   /// Première image affichée : avant, seul le logo de chargement est visible.
   bool _shown = false;
 
+  /// Lecteur repris de l'aperçu (déjà en lecture : pas d'écran de chargement).
+  VideoPlayerController? _adopted;
+
   /// Vrai après une pause : la lecture est en retard sur le direct.
   bool _behind = false;
   int _retries = 0;
@@ -108,7 +111,12 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       final track = RadioTrack.live(_ch);
       Future.microtask(() => RadioPlayer.instance.play(track));
     }
-    c?.dispose();
+    c?.removeListener(_onTick);
+    // Vidéo rendue à l'aperçu (qui continue la lecture) : on ne la libère pas ici.
+    if (c != null && (_ch.isRadio || FullscreenVideo.ownsPlaying(c))) {
+      FullscreenVideo.playing(null, null);
+      c.dispose();
+    }
     _root.dispose();
     _play.dispose();
     for (final n in _chipNodes.values) {
@@ -129,7 +137,30 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       _connecting = true;
       _shown = false;
     });
+    FullscreenVideo.playing(null, null);
     await old?.dispose();
+    // Ouverture depuis l'aperçu : on reprend son lecteur, la vidéo continue sans recharger.
+    final lent = old == null ? FullscreenVideo.take(_ch.slug) : null;
+    if (lent != null && !_ch.isRadio && lent.value.isInitialized && !lent.value.hasError) {
+      lent.addListener(_onTick);
+      await lent.setVolume(1);
+      await lent.play();
+      if (session != _session || !mounted) {
+        lent.removeListener(_onTick);
+        await lent.dispose();
+        return;
+      }
+      FullscreenVideo.playing(_ch.slug, lent);
+      setState(() {
+        _adopted = lent;
+        _ctrl = lent;
+        _connecting = false;
+        _behind = false;
+        _retries = 0;
+      });
+      return;
+    }
+    if (lent != null) FullscreenVideo.releasing(lent.dispose());
     try {
       final pb = await api.live(_ch.slug);
       if (session != _session) return;
@@ -140,9 +171,6 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       final c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
-        // Plein écran TV : surface vidéo native d'Android (noire jusqu'à la première
-        // image, jamais verte comme la texture). Radio (son seul) : mode texture
-        // habituel — la surface native sans image fait planter l'application.
         // Surface native (SurfaceView) : les décodeurs Realtek des TV sortent une image
         // VERTE en mode texture. Radio : texture (pas d'image, et la surface native plantait).
         viewType: _ch.isRadio ? VideoViewType.textureView : VideoViewType.platformView,
@@ -154,6 +182,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
       }
       c.addListener(_onTick);
       await c.play();
+      if (!_ch.isRadio) FullscreenVideo.playing(_ch.slug, c);
       setState(() {
         _ctrl = c;
         _connecting = false;
@@ -354,6 +383,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
                   if (ready && !radio)
                     FirstFrame(
                       controller: c,
+                      initiallyShown: identical(c, _adopted),
                       placeholder: _Backdrop(channel: _ch, radio: radio),
                       // Première image : vidéo plein écran, sans contrôles (une touche les affiche).
                       onShown: () {

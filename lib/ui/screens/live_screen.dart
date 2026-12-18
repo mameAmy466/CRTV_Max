@@ -66,7 +66,7 @@ class _LiveScreenState extends State<LiveScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 96),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 768, child: LivePreview(key: ValueKey(sel.slug), channel: sel)),
+                    SizedBox(width: 640, child: LivePreview(key: ValueKey(sel.slug), channel: sel)),
                     const SizedBox(width: 56),
                     Expanded(child: _NowInfo(channel: sel)),
                   ]),
@@ -170,7 +170,6 @@ class LivePreview extends StatefulWidget {
     super.key,
     required this.channel,
     this.badge = '• DIRECT',
-    this.videoHeight = 310,
     this.barHeight = 88,
     this.backLabel = 'Retour aux directs',
     this.playFocus,
@@ -178,7 +177,6 @@ class LivePreview extends StatefulWidget {
   final FocusNode? playFocus;
   final Channel channel;
   final String badge;
-  final double videoHeight;
   final double barHeight;
   final String backLabel;
 
@@ -198,19 +196,43 @@ class _LivePreviewState extends State<LivePreview> {
     if (AppSettings.instance.autoplay.value && FullscreenVideo.active.value == 0) _start();
   }
 
-  /// Plein écran ouvert : lecteur libéré (décodeur rendu) ; fermé : l'aperçu repart.
+  /// Lecteur repris du plein écran (déjà en lecture : pas d'écran de chargement).
+  VideoPlayerController? _adopted;
+
+  void _tick() {
+    if (mounted) setState(() {});
+  }
+
+  /// Plein écran ouvert : le lecteur lui est confié (la vidéo continue sans
+  /// recharger) ; fermé : l'aperçu le reprend.
   void _onFullscreen() {
     if (!mounted) return;
     if (FullscreenVideo.active.value > 0) {
       final old = _c;
       if (old == null) return;
+      old.removeListener(_tick);
       setState(() {
         _c = null;
         _failed = false;
       });
-      FullscreenVideo.releasing(old.dispose());
-    } else if (_c == null && AppSettings.instance.autoplay.value) {
-      _start();
+      if (old.value.isInitialized && !old.value.hasError && !widget.channel.isRadio) {
+        FullscreenVideo.lend(widget.channel.slug, old);
+      } else {
+        FullscreenVideo.releasing(old.dispose());
+      }
+    } else if (_c == null) {
+      final back = FullscreenVideo.take(widget.channel.slug);
+      if (back != null) {
+        back.addListener(_tick);
+        back.setVolume(_muted ? 0 : 1);
+        setState(() {
+          _c = back;
+          _adopted = back;
+          _failed = false;
+        });
+      } else if (AppSettings.instance.autoplay.value) {
+        _start();
+      }
     }
   }
 
@@ -227,9 +249,7 @@ class _LivePreviewState extends State<LivePreview> {
         viewType: VideoViewType.platformView,
       );
       _c = c;
-      c.addListener(() {
-        if (mounted) setState(() {});
-      });
+      c.addListener(_tick);
       await c.initialize();
       if (_c != c) return; // libéré entre-temps (plein écran ouvert)
       await c.setVolume(_muted ? 0 : 1);
@@ -245,8 +265,17 @@ class _LivePreviewState extends State<LivePreview> {
   void dispose() {
     FullscreenVideo.active.removeListener(_onFullscreen);
     final c = _c;
+    c?.removeListener(_tick);
     if (c != null) FullscreenVideo.releasing(c.dispose());
     super.dispose();
+  }
+
+  /// Vidéo plein cadre : un direct 16/9 (ou proche) occupe toute la carte ; un
+  /// format très différent est affiché entier, centré.
+  Widget _fill(VideoPlayerController c) {
+    final ar = c.value.size.isEmpty ? 16 / 9 : c.value.aspectRatio;
+    if ((ar - 16 / 9).abs() < .25) return SizedBox.expand(child: VideoPlayer(c));
+    return Center(child: AspectRatio(aspectRatio: ar, child: VideoPlayer(c)));
   }
 
   void _toggle() {
@@ -270,22 +299,19 @@ class _LivePreviewState extends State<LivePreview> {
     final ready = c != null && c.value.isInitialized;
     final slot = ch.now?.current ?? ch.now?.next;
     return Column(children: [
-      SizedBox(
-        height: widget.videoHeight,
+      // Zone vidéo au format 16/9 : le direct remplit toute la carte (une surface
+      // native ne peut pas être rognée, la carte a donc le format de la vidéo).
+      AspectRatio(
+        aspectRatio: 16 / 9,
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black),
           if (ready && !ch.isRadio)
             FirstFrame(
               controller: c,
+              initiallyShown: identical(c, _adopted),
               // Noir + chargement jusqu'à la première image (pas d'image de programme).
               placeholder: LiveLoading(logo: ch.logo, assetLogo: ch.assetLogo, compact: true),
-              // Vidéo entière (pas de rognage : une surface native ne se découpe pas).
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: c.value.size.isEmpty ? 16 / 9 : c.value.aspectRatio,
-                  child: VideoPlayer(c),
-                ),
-              ),
+              child: _fill(c),
             )
           else if (c == null || ch.isRadio)
             Opacity(
