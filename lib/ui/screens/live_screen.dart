@@ -5,6 +5,7 @@ import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../services/app_data.dart';
 import '../../services/settings.dart';
+import '../../services/video_session.dart';
 import '../../utils/format.dart';
 import '../actions.dart';
 import '../theme.dart';
@@ -193,14 +194,33 @@ class _LivePreviewState extends State<LivePreview> {
   @override
   void initState() {
     super.initState();
-    if (AppSettings.instance.autoplay.value) _start();
+    FullscreenVideo.active.addListener(_onFullscreen);
+    if (AppSettings.instance.autoplay.value && FullscreenVideo.active.value == 0) _start();
+  }
+
+  /// Plein écran ouvert : lecteur libéré (décodeur rendu) ; fermé : l'aperçu repart.
+  void _onFullscreen() {
+    if (!mounted) return;
+    if (FullscreenVideo.active.value > 0) {
+      final old = _c;
+      if (old == null) return;
+      setState(() {
+        _c = null;
+        _failed = false;
+      });
+      FullscreenVideo.releasing(old.dispose());
+    } else if (_c == null && AppSettings.instance.autoplay.value) {
+      _start();
+    }
   }
 
   Future<void> _start() async {
+    if (_failed) setState(() => _failed = false);
+    VideoPlayerController? c;
     try {
       final pb = await api.live(widget.channel.slug);
-      if (!pb.isNativelyPlayable || !mounted) return;
-      final c = VideoPlayerController.networkUrl(
+      if (!pb.isNativelyPlayable || !mounted || FullscreenVideo.active.value > 0) return;
+      c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
       );
@@ -209,16 +229,21 @@ class _LivePreviewState extends State<LivePreview> {
         if (mounted) setState(() {});
       });
       await c.initialize();
+      if (_c != c) return; // libéré entre-temps (plein écran ouvert)
       await c.setVolume(_muted ? 0 : 1);
       await c.play();
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      // Erreur due à la libération pour le plein écran : rien à signaler.
+      if (mounted && _c == c && c != null) setState(() => _failed = true);
+      if (mounted && c == null) setState(() => _failed = true);
     }
   }
 
   @override
   void dispose() {
-    _c?.dispose();
+    FullscreenVideo.active.removeListener(_onFullscreen);
+    final c = _c;
+    if (c != null) FullscreenVideo.releasing(c.dispose());
     super.dispose();
   }
 
@@ -306,12 +331,8 @@ class _LivePreviewState extends State<LivePreview> {
           _IconBtn(
             icon: Icons.fullscreen_rounded,
             filled: true,
-            onSelect: () {
-              _c?.pause();
-              Go.channel(context, ch, backLabel: widget.backLabel).then((_) {
-                if (mounted && AppSettings.instance.autoplay.value) _c?.play();
-              });
-            },
+            // L'aperçu se libère tout seul à l'ouverture du plein écran et repart au retour.
+            onSelect: () => Go.channel(context, ch, backLabel: widget.backLabel),
           ),
         ]),
       ),

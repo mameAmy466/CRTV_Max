@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../services/radio_player.dart';
+import '../../services/video_session.dart';
 import '../../services/resume_store.dart';
 import '../../utils/format.dart';
 import '../theme.dart';
@@ -54,11 +55,11 @@ class PlayerScreen extends StatefulWidget {
   static Future<void> open(BuildContext context, PlayRequest request) {
     // Une seule source audio à la fois : la radio de fond se met en pause.
     RadioPlayer.instance.pause();
-    return Navigator.of(context).push(PageRouteBuilder(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, __, ___) => PlayerScreen(request: request),
-    ));
+    return FullscreenVideo.run(() => Navigator.of(context).push(PageRouteBuilder(
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, __, ___) => PlayerScreen(request: request),
+        )));
   }
 
   @override
@@ -90,6 +91,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     setState(() => _error = null);
     try {
       final pb = await r.resolve();
+      await FullscreenVideo.waitForRelease();
       if (!pb.isNativelyPlayable) {
         setState(() => _error = 'Ce contenu est diffusé sur ${pb.protocol == 'youtube' ? 'YouTube' : 'Dailymotion'} '
             'et ne peut pas être lu dans l’application TV.');
@@ -101,7 +103,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         formatHint: pb.protocol == 'hls' ? VideoFormat.hls : null,
         // Plein écran : surface vidéo native d'Android (noire jusqu'à la première image,
         // jamais verte comme la texture). Audio seul : mode texture habituel.
-        viewType: r.audioOnly ? VideoViewType.textureView : VideoViewType.platformView,
+        viewType: VideoViewType.textureView,
       );
       _ctrl = c;
       _shown = false;

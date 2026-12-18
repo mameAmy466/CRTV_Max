@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import '../../api/tve_api.dart';
 import '../../models/models.dart';
 import '../../services/radio_player.dart';
+import '../../services/video_session.dart';
 import '../../services/app_data.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -39,11 +40,12 @@ class LivePlayerScreen extends StatefulWidget {
     channel.isRadio ? RadioPlayer.instance.stop() : RadioPlayer.instance.pause();
     // Sans fondu : l'écran noir du lecteur s'affiche aussitôt (sinon la page verte
     // d'en dessous reste visible pendant l'ouverture).
-    return Navigator.of(context).push(PageRouteBuilder(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
-    ));
+    // L'aperçu de la page Direct / du Guide libère son décodeur avant le plein écran.
+    return FullscreenVideo.run(() => Navigator.of(context).push(PageRouteBuilder(
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, __, ___) => LivePlayerScreen(channel: channel, channels: channels, backLabel: backLabel),
+        )));
   }
 
   @override
@@ -131,6 +133,9 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
     try {
       final pb = await api.live(_ch.slug);
       if (session != _session) return;
+      // Décodeur vidéo de l'aperçu rendu avant d'en créer un nouveau.
+      await FullscreenVideo.waitForRelease();
+      if (session != _session) return;
       if (!pb.isNativelyPlayable) throw const TveException(0, 'playback_unavailable', 'Indisponible');
       final c = VideoPlayerController.networkUrl(
         Uri.parse(pb.url),
@@ -138,7 +143,7 @@ class _LivePlayerScreenState extends State<LivePlayerScreen> {
         // Plein écran TV : surface vidéo native d'Android (noire jusqu'à la première
         // image, jamais verte comme la texture). Radio (son seul) : mode texture
         // habituel — la surface native sans image fait planter l'application.
-        viewType: _ch.isRadio ? VideoViewType.textureView : VideoViewType.platformView,
+        viewType: VideoViewType.textureView,
       );
       await c.initialize();
       if (session != _session || !mounted) {
